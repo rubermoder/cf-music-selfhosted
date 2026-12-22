@@ -1,0 +1,33 @@
+name: Bootstrap CF Music
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download verified payload
+        run: |
+          curl -fsSL --retry 3 --max-time 120 "https://cfm-transfer.app.workbuddy.host/payload.bin?sharecode=FX6HDV77FG" -o /tmp/payload.bin
+          echo "9d52d4b4779302f3c486c79d485f380412f32c1c5ddbafaf717e1c61c9cc9759  /tmp/payload.bin" | sha256sum -c -
+      - name: Extract project
+        run: |
+          mkdir -p /tmp/cfm-extract
+          tar -xJf /tmp/payload.bin -C /tmp/cfm-extract
+          cp -a /tmp/cfm-extract/. ./
+          rm -f .github/workflows/bootstrap.yml
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: initial CF Music v1.11.0 release" || true
+          git push origin HEAD:main
