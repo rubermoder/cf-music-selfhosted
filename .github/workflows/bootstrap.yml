@@ -12,6 +12,8 @@ jobs:
   bootstrap:
     runs-on: ubuntu-latest
     if: github.actor != 'github-actions[bot]'
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - name: Download verified payload
@@ -24,13 +26,27 @@ jobs:
           tar -xJf /tmp/payload.bin -C /tmp/cfm-extract
           cp -a /tmp/cfm-extract/. ./
           rm -f .github/workflows/bootstrap.yml
-      - name: Commit and push
+      - name: Commit and push with diagnostics
         run: |
-          set -euxo pipefail
+          set -x
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B main
-          git status --short | head -30
-          git add -A
-          git commit -m "feat: initial CF Music v1.11.0 release"
-          git push origin main
+          {
+            echo "=== status ==="
+            git status --short | head -40
+            echo "=== add ==="
+            git add -A
+            echo "=== commit ==="
+            git commit -m "feat: initial CF Music v1.11.0 release" 2>&1
+            echo "=== push ==="
+            git push origin main 2>&1
+            echo "=== done ==="
+          } > /tmp/bootstrap.log 2>&1 || true
+          cat /tmp/bootstrap.log
+          if ! grep -q '=== done ===' /tmp/bootstrap.log; then
+            CONTENT=$(base64 -w0 /tmp/bootstrap.log)
+            gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/bootstrap-error.txt" \
+              -f message="chore: bootstrap diagnostic" -f content="$CONTENT" -f branch="main" || true
+            exit 1
+          fi
