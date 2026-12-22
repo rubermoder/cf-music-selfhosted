@@ -1,0 +1,317 @@
+/* CF Music 全屏播放器专属样式层：仅 .fp-style-* 非 classic 时生效。
+   参考网易云「神光模式 / 歌词样式面板」与开源 AMLL / Folia 的主题注册表思路：
+   样式只改舞台背景与歌词排版，播放控制 / 队列 / 歌词工具等业务 DOM 一份不改。
+   光束、粒子、极光、唱片、霓虹网格全部纯 CSS，零依赖、零 AGPL 风险。 */
+
+/* ---------------- 样式切换入口与面板（所有全屏样式可见，位于底部工具行） ---------------- */
+.fp-style-bar { position: relative; z-index: 20; display: inline-flex; }
+.fp-style-entry { height: 32px; display: inline-flex; align-items: center; gap: 7px; padding: 0 12px;
+  border: 1px solid rgba(255,255,255,.22); border-radius: 999px; color: #fff; font-size: 12px;
+  background: rgba(20,20,28,.28); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  transition: background .18s, border-color .18s; }
+.fp-style-entry:hover, .fp-style-entry.active { background: rgba(20,20,28,.52); border-color: rgba(255,255,255,.45); }
+.fp-style-entry svg { width: 15px; height: 15px; flex-shrink: 0; }
+.fp-style-panel { position: absolute; bottom: calc(100% + 14px); right: -48px; z-index: 21; width: 336px; padding: 16px;
+  border: 1px solid rgba(255,255,255,.16); border-radius: 16px; color: #fff;
+  background: rgba(18,18,26,.9); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+  box-shadow: 0 18px 48px rgba(0,0,0,.38); }
+.fps-head { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 700; }
+.fps-close { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%; color: rgba(255,255,255,.7); font-size: 12px; }
+.fps-close:hover { background: rgba(255,255,255,.12); color: #fff; }
+.fps-tip { margin: 6px 0 14px; font-size: 11px; color: rgba(255,255,255,.55); }
+.fps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.fps-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 4px 8px;
+  border: 1px solid transparent; border-radius: 10px; color: rgba(255,255,255,.82); transition: background .16s, border-color .16s; }
+.fps-item:hover { background: rgba(255,255,255,.08); }
+.fps-item.active { border-color: #ff5a8a; background: rgba(255,90,138,.12); color: #fff; }
+.fps-thumb { display: block; width: 100%; height: 52px; border-radius: 7px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.fps-name { font-size: 11px; line-height: 1.2; white-space: nowrap; }
+.fps-check { position: absolute; top: 9px; right: 9px; width: 16px; height: 16px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 10px;
+  background: #ff5a8a; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.fp-panel-enter-active, .fp-panel-leave-active { transition: opacity .18s, transform .18s; }
+.fp-panel-enter-from, .fp-panel-leave-to { opacity: 0; transform: translateY(-6px); }
+
+/* ---------------- 沉浸式通用舞台：整块铺满，flex 居中，不用 padding 撑高 ---------------- */
+.full-player:not(.fp-style-classic) .fp-body { display: block; position: relative; overflow: hidden; }
+.full-player:not(.fp-style-classic) .fp-left { display: contents; }
+.full-player:not(.fp-style-classic) .fp-dock-top { position: absolute; top: 18px; left: 48px; opacity: .55; z-index: 6; }
+.full-player:not(.fp-style-classic) .fp-dock-top:hover, .full-player:not(.fp-style-classic) .fp-dock-top:focus-within { opacity: 1; }
+.full-player:not(.fp-style-classic) .fp-cover-wrap { display: none; }
+/* 左下歌曲信息：液态玻璃底衬（用户截图反馈「添加液态玻璃底衬」）——
+   与操作胶囊同款深色玻璃，包住歌名/歌手/音质标签，不再裸文字贴舞台。
+   left/bottom 用 transform 前的位置，padding 向内扩不挤压操作组（操作组起点 34vw+16px）。 */
+.full-player:not(.fp-style-classic) .fp-song-meta { position: absolute; bottom: 14px; left: 48px; z-index: 6;
+  display: flex; align-items: center; gap: 11px;
+  margin: 0; text-align: left; max-width: 34vw; padding: 8px 15px 8px 8px; border-radius: 16px;
+  background: rgba(10,10,18,.38); border: 1px solid rgba(255,255,255,.14);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 10px 30px rgba(0,0,0,.28);
+  -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
+/* 左下封面缩略图：卡片内左侧方形封面，文字保持纵向；classic 样式无此结构故不会显示 */
+.fp-meta-cover { display: none; }
+.full-player:not(.fp-style-classic) .fp-meta-cover { display: block; width: 52px; height: 52px; flex-shrink: 0;
+  border-radius: 11px; overflow: hidden; box-shadow: 0 3px 12px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.14); }
+.full-player:not(.fp-style-classic) .fp-meta-cover img,
+.full-player:not(.fp-style-classic) .fp-meta-cover .cover-art { width: 100%; height: 100%; object-fit: cover; }
+.fp-song-text { min-width: 0; }
+.full-player:not(.fp-style-classic) .fp-song-title { font-size: 15px; color: #fff; }
+.full-player:not(.fp-style-classic) .fp-song-sub { font-size: 12px; color: rgba(255,255,255,.7); margin-top: 3px; }
+.full-player:not(.fp-style-classic) .fp-quality { border-color: rgba(255,255,255,.5); color: #fff; }
+/* 底部操作胶囊：水平真居中（用户截图反馈「这个模块应该居中」）——
+   旧版 left:calc(48px + 34vw + 16px) 贴着信息区右缘、既非居中又与信息区宽度耦合；
+   改为 left:50% + translateX(-50%) 钉在视口中线，与信息区解耦。
+   液态玻璃底座 + 按钮间呼吸缝，与同层 .fp-controls 同一套深色玻璃语言。 */
+.full-player:not(.fp-style-classic) .fp-actions { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 6;
+  width: auto; margin: 0; padding: 9px 12px; gap: 9px;
+  background: rgba(10,10,18,.38); border: 1px solid rgba(255,255,255,.14); border-radius: 18px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 10px 30px rgba(0,0,0,.28);
+  -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
+/* 下载按钮 .dl-action 与其余 .fp-action 同色：此前只覆盖 fp-action，dl-action 回落
+   var(--text-soft) 在深色舞台发灰（用户截图反馈「下载按钮怎么和其他颜色不同」）。 */
+.full-player:not(.fp-style-classic) .fp-action,
+.full-player:not(.fp-style-classic) .dl-action { color: rgba(255,255,255,.82); }
+.full-player:not(.fp-style-classic) .fp-right { position: absolute; inset: 0; padding: 92px 9vw 110px; z-index: 5; }
+/* 歌词工具已移入底部工具行，沉浸式下改为行内浅色字；面板相对工具行向上弹 */
+.full-player:not(.fp-style-classic) .lyric-tools { position: static; padding: 0; }
+.full-player:not(.fp-style-classic) .lt-offset { background: rgba(0,0,0,.22); border-color: rgba(255,255,255,.18); }
+.full-player:not(.fp-style-classic) .lt-offset-hint,
+.full-player:not(.fp-style-classic) .lt-offset-val,
+.full-player:not(.fp-style-classic) .lt-search-btn { color: rgba(255,255,255,.8); }
+.full-player:not(.fp-style-classic) .lt-offset button { color: rgba(255,255,255,.82); }
+.full-player:not(.fp-style-classic) .lt-search-btn { border-color: rgba(255,255,255,.22); background: rgba(20,20,28,.28); }
+.full-player:not(.fp-style-classic) .lyric-search-panel { background: rgba(18,18,26,.86); border-color: rgba(255,255,255,.16);
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.full-player:not(.fp-style-classic) .lyric-search-panel input { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.18); color: #fff; }
+.full-player:not(.fp-style-classic) .lyric-search-panel .ls-msg { color: rgba(255,255,255,.68); }
+.full-player:not(.fp-style-classic) .lyric-search-panel .ls-cancel { border-color: rgba(255,255,255,.2); color: rgba(255,255,255,.8); }
+.full-player:not(.fp-style-classic) .fp-fav-menu { background: rgba(24,24,32,.96); border-color: rgba(255,255,255,.16); color: #fff; }
+.full-player:not(.fp-style-classic) .fp-fav-item:hover { background: rgba(255,255,255,.1); }
+.full-player:not(.fp-style-classic) .fp-fav-new input { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.18); color: #fff; }
+.full-player:not(.fp-style-classic) .fp-lyric-empty { font-size: 18px; color: rgba(255,255,255,.6); }
+
+/* 大字歌词窗口：当前行 + 前后各 2 行，整块等高 flex 居中 */
+.fp-lyric-stage { display: flex !important; flex-direction: column; align-items: center; justify-content: center;
+  height: 100%; overflow: hidden; padding: 0 !important; gap: clamp(10px, 2.2vh, 22px); }
+.fp-lyric-stage .lyric-line { width: 100%; min-height: 0; padding: 0; text-align: center; cursor: pointer;
+  transition: opacity .45s ease, transform .5s cubic-bezier(.2,.8,.2,1), filter .45s ease; }
+.fp-lyric-stage .lyric-text { display: block; font-size: clamp(20px, 3vw, 38px); line-height: 1.28; font-weight: 600;
+  color: inherit; transition: font-size .5s cubic-bezier(.2,.8,.2,1), font-weight .3s; }
+.fp-lyric-stage .lyric-line.stage-prev { opacity: .34; transform: scale(.86); }
+.fp-lyric-stage .lyric-line.stage-next { opacity: .34; transform: scale(.86); }
+.fp-lyric-stage .lyric-line.active { opacity: 1; transform: scale(1); z-index: 2; }
+/* 覆盖全局 .lyric-line.past .lyric-text{color:#888}（0,3,1）：沉浸式前后行应继承各主题亮色，仅靠 opacity 衰减 */
+.fp-lyric-stage .lyric-line.past .lyric-text { color: inherit; }
+.fp-lyric-stage .lyric-line.active .lyric-text { font-size: clamp(38px, 6.2vw, 84px); font-weight: 900; letter-spacing: .01em; }
+.fp-lyric-stage .lyric-trans { display: block; margin-top: 8px; font-size: clamp(11px, 1.2vw, 15px);
+  color: inherit; opacity: .6; }
+.fp-lyric-stage .lyric-line:not(.active) .lyric-trans { display: none; }
+
+/* FX 公共层 */
+.fp-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.fp-fx-bg { position: absolute; inset: -12%; background-image: var(--stage-cover, none); background-size: cover;
+  background-position: center; filter: blur(58px) saturate(1.35) brightness(.5); transform: scale(1.08); }
+.fp-fx::after { content: ''; position: absolute; inset: 0; }
+.fp-fx-bg::after { content: ''; position: absolute; inset: 0; background: rgba(12,12,22,.42); }
+
+/* 神光：紫色雾底 + 底部扇形镭射光束 + 上浮粒子 */
+.fp-style-divine .fp-fx-bg { filter: blur(64px) saturate(1.5) brightness(.46); }
+.fp-style-divine .fp-fx::after { background: radial-gradient(ellipse at 50% 108%, rgba(158,120,255,.5) 0%, rgba(60,40,110,.34) 38%, rgba(10,10,22,.72) 78%); }
+.fp-rays { position: absolute; inset: 0; overflow: hidden; }
+.fp-rays span { position: absolute; left: 50%; bottom: -12%; width: 2px; height: 125%;
+  background: linear-gradient(to top, rgba(233,222,255,.92) 0%, rgba(186,160,255,.46) 42%, rgba(140,110,240,0) 94%);
+  box-shadow: 0 0 12px 2px rgba(190,165,255,.55), 0 0 42px 8px rgba(150,110,255,.28);
+  transform-origin: 50% 100%; transform: rotate(var(--ray)); mix-blend-mode: screen;
+  animation: fp-ray-sway 5.5s ease-in-out var(--delay) infinite alternate; }
+@keyframes fp-ray-sway { from { opacity: .5; transform: rotate(calc(var(--ray) - 2.5deg)) scaleY(.96); }
+  to { opacity: .95; transform: rotate(calc(var(--ray) + 2.5deg)) scaleY(1.03); } }
+.fp-rays::after { content: ''; position: absolute; left: 50%; bottom: -9%; width: 26px; height: 26px; margin-left: -13px;
+  border-radius: 50%; background: #fff; box-shadow: 0 0 24px 12px rgba(215,195,255,.85), 0 0 70px 26px rgba(160,120,255,.5); }
+.fp-particles span { position: absolute; left: var(--x); bottom: -12px; width: var(--size); height: var(--size);
+  border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 0 8px 2px rgba(255,255,255,.45);
+  animation: fp-float var(--dur) linear var(--delay) infinite; opacity: 0; }
+@keyframes fp-float { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: .75; }
+  88% { opacity: .55; } 100% { transform: translateY(-105vh) translateX(24px); opacity: 0; } }
+.fp-style-divine .fp-lyric-list, .fp-style-neon .fp-lyric-list { color: #f6f2ff; }
+/* 当前行荧光描边：全局 .lyric-line.active .lyric-text 的 color:var(--text) 特异性更高，
+   会把亮色主题下的字压成深灰、和光束糊成一片。这里用 0,4,1 特异性强制亮白字 + 描边 + 三层辉光。
+   paint-order:stroke fill 让描边画在填充下层，避免描边挤压字形（MDN -webkit-text-stroke 广泛支持）。 */
+.fp-style-divine .fp-lyric-stage .lyric-line.active .lyric-text {
+  color: #fff; -webkit-text-fill-color: #fff;
+  -webkit-text-stroke: 1.5px rgba(226,210,255,.9); paint-order: stroke fill;
+  text-shadow: 0 0 6px rgba(255,255,255,.9), 0 0 24px rgba(198,168,255,.85),
+    0 0 52px rgba(150,110,255,.55), 0 3px 14px rgba(0,0,0,.45);
+}
+
+/* 极光：冷暖双色光带缓慢漂移 */
+.fp-style-aurora .fp-fx::after { background: linear-gradient(145deg, rgba(8,28,38,.76), rgba(10,52,52,.55) 48%, rgba(12,18,36,.82)); }
+.fp-aurora-bands { position: absolute; inset: -20%; filter: blur(52px); }
+.fp-aurora-bands span { position: absolute; left: -20%; width: 140%; height: 30%; border-radius: 50%;
+  background: linear-gradient(90deg, rgba(80,220,180,0), rgba(80,220,180,.42), rgba(120,160,255,.38), rgba(80,220,180,0));
+  transform: rotate(-14deg) translateY(calc(var(--band) * 32vh)); opacity: .6;
+  animation: fp-aurora-drift calc(11s + var(--band) * 2s) ease-in-out infinite alternate; }
+@keyframes fp-aurora-drift { from { transform: rotate(-14deg) translate(calc(var(--band) * -5%), calc(var(--band) * 30vh)) scale(1); opacity: .38; }
+  to { transform: rotate(-10deg) translate(calc(var(--band) * 5%), calc(var(--band) * 36vh)) scale(1.14); opacity: .72; } }
+.fp-style-aurora .fp-lyric-list { color: #eafaf5; }
+.fp-style-aurora .lyric-line.active .lyric-text { text-shadow: 0 0 34px rgba(110,235,200,.55); }
+
+/* 歌曲信息 + 操作区外层容器：默认不生成盒子，经典分栏布局与原先完全一致；
+   星环（prism，见 prism.css）与其余四套沉浸式样式（神光/极光/霓虹/静谧，见文件末尾）把它变成合并玻璃卡 */
+.fp-now { display: contents; }
+
+/* 霓虹：暗底网格 + 双色描边发光字 */
+.fp-style-neon .fp-fx::after { background: radial-gradient(ellipse at 50% 30%, rgba(58,22,110,.55), rgba(6,6,18,.9) 72%); }
+.fp-neon-grid { position: absolute; left: -30%; right: -30%; bottom: -20%; height: 62%;
+  background-image: linear-gradient(rgba(255,79,216,.24) 1px, transparent 1px), linear-gradient(90deg, rgba(255,79,216,.24) 1px, transparent 1px);
+  background-size: 52px 52px; transform: perspective(420px) rotateX(66deg); transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(to top, #000, transparent 82%); mask-image: linear-gradient(to top, #000, transparent 82%); }
+.fp-style-neon .fp-lyric-list { color: #ffd8f5; }
+.fp-style-neon .lyric-line.active .lyric-text { color: #fff;
+  text-shadow: 0 0 4px #fff, 0 0 14px #ff4fd8, 0 0 38px #b026ff, 0 0 76px #6a00ff; }
+
+/* 静谧：浅色水墨洗底 + 深墨大字，给浅色主题偏好者一个沉静选项 */
+.fp-style-ink .fp-fx-bg { filter: blur(64px) saturate(.7) brightness(1.1); opacity: .45; }
+.fp-style-ink .fp-fx::after { background: linear-gradient(160deg, rgba(248,246,240,.9), rgba(226,234,238,.82) 60%, rgba(240,238,232,.9)); }
+.fp-ink-wash { position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 22% 18%, rgba(120,150,170,.2), transparent 46%),
+    radial-gradient(ellipse at 82% 76%, rgba(180,160,140,.18), transparent 44%); filter: blur(30px); }
+.fp-style-ink .fp-lyric-list { color: #3c4a52; }
+.fp-style-ink .lyric-line.active .lyric-text { color: #1f2d36; text-shadow: 0 2px 18px rgba(255,255,255,.8); }
+.fp-style-ink .fp-style-entry { color: #2b3940; border-color: rgba(0,0,0,.18); background: rgba(255,255,255,.5); }
+.fp-style-ink .fp-style-entry:hover, .fp-style-ink .fp-style-entry.active { background: rgba(255,255,255,.78); border-color: rgba(0,0,0,.32); }
+/* 静谧 ink 是浅色水墨舞台：玻璃底衬与文字色翻成浅色版，深色舞台规则不能照搬。
+   注意特异性：通用深色规则用 `.full-player:not(.fp-style-classic) .fp-xxx`（3 个 class），
+   这里的例外必须同为 3 个 class 且在文件后段才能覆盖，否则浅色覆盖会整段失效。 */
+.fp-style-ink .fp-dock-btn, .full-player.fp-style-ink .fp-song-title { color: #2b3940; }
+.full-player.fp-style-ink .fp-song-sub, .fp-style-ink .lyric-tools button { color: #4a5a64; }
+.full-player.fp-style-ink .fp-quality { border-color: rgba(0,0,0,.35); color: #2b3940; }
+.full-player.fp-style-ink .fp-song-meta, .full-player.fp-style-ink .fp-actions {
+  background: rgba(255,255,255,.5); border-color: rgba(0,0,0,.1);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 10px 30px rgba(0,0,0,.1);
+  -webkit-backdrop-filter: blur(18px) saturate(120%); backdrop-filter: blur(18px) saturate(120%); }
+.full-player.fp-style-ink .fp-song-title { text-shadow: none; }
+.full-player.fp-style-ink .fp-action, .full-player.fp-style-ink .dl-action { color: #3c4a52; }
+.fp-style-ink .fp-lyric-empty { color: #4a5a64; }
+
+/* 沉浸式底部控制条：升级为与信息卡/操作胶囊同款液态玻璃（用户截图反馈「液态玻璃、半透明度高一些」）。
+   alpha 由 .28 降到 .16 更透，补 saturate + inset 顶高光 rim，维持三键严格居中。 */
+.full-player:not(.fp-style-classic) .fp-controls { position: relative; z-index: 6;
+  background: rgba(10,10,18,.16); border-top: 1px solid rgba(255,255,255,.14);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 -10px 30px rgba(0,0,0,.16);
+  -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
+.full-player:not(.fp-style-classic) .fp-progress .time,
+.full-player:not(.fp-style-classic) .fp-ctrl { color: rgba(255,255,255,.86); }
+.full-player:not(.fp-style-classic) .fp-ctrl:hover { background: rgba(255,255,255,.12); }
+/* 静谧 ink：浅色玻璃翻版，3-class 特异性覆盖通用深色规则 */
+.full-player.fp-style-ink .fp-controls { background: rgba(255,255,255,.38); border-top-color: rgba(0,0,0,.1);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 -10px 30px rgba(0,0,0,.06);
+  -webkit-backdrop-filter: blur(20px) saturate(120%); backdrop-filter: blur(20px) saturate(120%); }
+.fp-style-ink .fp-progress .time, .fp-style-ink .fp-ctrl { color: #3c4a52; }
+
+/* ---------------- 沉浸式合并玻璃卡：神光 / 极光 / 霓虹 / 静谧 ----------------
+   对齐星环（prism.css）左下角「歌曲信息 + 操作」合并卡：上信息（缩略封面 + 歌名/音质 + 歌手·专辑）/
+   下操作（5 键均分）/ 中间细线分隔。经典分栏（classic）与星环（prism）自身不进入本段，
+   用 :not 链保持 4 个 class 的特异性，压过通用深色玻璃与 ink 浅色独立胶囊规则。 */
+.full-player:not(.fp-style-classic):not(.fp-style-prism) .fp-now {
+  position: absolute;
+  left: 48px;
+  bottom: 24px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  width: min(340px, 40vw);
+  padding: 12px 12px 8px;
+  border-radius: 24px;
+  background: rgba(18, 18, 30, .42);
+  border: 1px solid rgba(255, 255, 255, .16);
+  box-shadow: 0 22px 46px -24px rgba(0, 0, 0, .65), inset 0 1px 0 rgba(255, 255, 255, .18);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+}
+.full-player:not(.fp-style-classic):not(.fp-style-prism) .fp-song-meta {
+  position: static;
+  transform: none;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 2px 4px 12px;
+  gap: 12px;
+  justify-content: flex-start;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.full-player:not(.fp-style-classic):not(.fp-style-prism) .fp-meta-cover {
+  border-radius: 12px;
+  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .22);
+}
+.full-player:not(.fp-style-classic):not(.fp-style-prism) .fp-actions {
+  position: static;
+  transform: none;
+  width: 100%;
+  margin: 0;
+  padding: 8px 2px 2px;
+  gap: 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.full-player:not(.fp-style-classic):not(.fp-style-prism) .fp-action:hover,
+.full-player:not(.fp-style-classic):not(.fp-style-prism) .dl-action:hover {
+  background: rgba(255, 255, 255, .12);
+}
+/* 静谧 ink 是浅色水墨舞台：合并卡翻成浅色玻璃（同特异性后置覆盖深色卡） */
+.full-player.fp-style-ink:not(.fp-style-classic):not(.fp-style-prism) .fp-now {
+  background: rgba(255, 255, 255, .62);
+  border-color: rgba(255, 255, 255, .88);
+  box-shadow: 0 22px 46px -24px rgba(40, 60, 70, .32), inset 0 1px 0 rgba(255, 255, 255, .92);
+}
+.full-player.fp-style-ink:not(.fp-style-classic):not(.fp-style-prism) .fp-song-meta {
+  border-bottom-color: rgba(31, 45, 54, .12);
+}
+.full-player.fp-style-ink:not(.fp-style-classic):not(.fp-style-prism) .fp-meta-cover {
+  box-shadow: 0 8px 18px -10px rgba(40, 60, 70, .4), inset 0 0 0 1px rgba(255, 255, 255, .55);
+}
+.full-player.fp-style-ink:not(.fp-style-classic):not(.fp-style-prism) .fp-action:hover,
+.full-player.fp-style-ink:not(.fp-style-classic):not(.fp-style-prism) .dl-action:hover {
+  background: rgba(31, 45, 54, .08);
+}
+
+/* 窄屏：合并卡回到文档流、居中；relative + z-index 避免被绝对定位的歌词层压住 */
+@media (max-width: 680px) {
+  .full-player:not(.fp-style-classic):not(.fp-style-prism) .fp-now {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    margin: 2px auto 10px;
+    width: min(324px, 90vw);
+    padding: 10px 10px 6px;
+  }
+  .full-player:not(.fp-style-classic):not(.fp-style-prism) .fp-song-meta {
+    padding: 2px 4px 10px;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .full-player:not(.fp-style-classic):not(.fp-style-prism) .fp-meta-cover { width: 40px; height: 40px; }
+  .full-player:not(.fp-style-classic):not(.fp-style-prism) .fp-song-title { font-size: 16px; text-align: left; }
+  .full-player:not(.fp-style-classic):not(.fp-style-prism) .fp-actions {
+    padding: 8px 2px 2px;
+    justify-content: center;
+  }
+}
+
+/* 减少动态效果：光束停摆、粒子不飞、唱片不转，只保留静态构图 */
+@media (prefers-reduced-motion: reduce) {
+  .fp-rays span, .fp-particles span, .fp-aurora-bands span { animation: none !important; }
+  .fp-rays span { opacity: .72; }
+  .fp-lyric-stage .lyric-line, .fp-lyric-stage .lyric-text { transition: none !important; }
+}

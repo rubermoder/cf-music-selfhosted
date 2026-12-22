@@ -1,0 +1,526 @@
+/* ============================================================================
+   Prism —— 全屏播放器第 7 套样式「星环」（参考「喵喵点歌」录屏，2026-12-16）
+   ----------------------------------------------------------------------------
+   设计来源：docs/设计调研-朝霞主题与星环播放器.md
+     · 整页粉紫青浅色渐变舞台（与 dawn 主题同源，但作为播放器样式可独立选用）
+     · 中央视觉区三模式（封面 / 唱片 / 频谱）由 PrismStage.vue 渲染
+     · 左下浅色玻璃歌曲信息卡、居中浅色操作胶囊、底部浅色半透明控制条
+     · 右侧完整可滚动歌词玻璃面板（不走大字 5 行舞台）
+   ----------------------------------------------------------------------------
+   作用域全部在 `.fp-style-prism` 下，在 app.css 末尾最后引入，只覆盖通用
+   沉浸式（.full-player:not(.fp-style-classic)）的深色舞台规则，其它 6 套样式不受影响。
+   ========================================================================== */
+
+.full-player.fp-style-prism {
+  background:
+    radial-gradient(58% 58% at 10% 6%, rgba(255, 224, 196, .96), transparent 62%),
+    radial-gradient(48% 50% at 86% 8%, rgba(255, 201, 231, .92), transparent 64%),
+    radial-gradient(56% 58% at 78% 94%, rgba(177, 231, 222, .86), transparent 62%),
+    linear-gradient(135deg, #fff1e4 0%, #f9d9ed 36%, #d6c7ff 70%, #c6f0e5 100%);
+  color: #2a2142;
+}
+.full-player.fp-style-prism::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 42% at 26% 46%, rgba(255, 255, 255, .55), transparent 72%),
+    radial-gradient(30% 34% at 72% 58%, rgba(255, 255, 255, .28), transparent 72%);
+}
+.full-player.fp-style-prism .fp-body { position: relative; z-index: 1; }
+
+/* ---------------- 顶栏停靠按钮 ---------------- */
+.full-player.fp-style-prism .fp-dock-top { top: 22px; left: 36px; opacity: .82; }
+.full-player.fp-style-prism .fp-dock-btn {
+  color: #4a3a72;
+  background: rgba(255, 255, 255, .55);
+  border-color: rgba(255, 255, 255, .86);
+  box-shadow: 0 6px 16px -12px rgba(70, 40, 140, .45);
+}
+.full-player.fp-style-prism .fp-dock-btn:hover {
+  color: #2a2142;
+  background: rgba(255, 255, 255, .9);
+  border-color: rgba(108, 92, 231, .26);
+}
+
+/* ---------------- 中央舞台：三模式切换 + 视觉 ---------------- */
+.prism-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 56%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 62px 18px 150px;
+}
+.prism-mode-tabs {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .52);
+  border: 1px solid rgba(255, 255, 255, .8);
+  box-shadow: 0 10px 26px -18px rgba(70, 40, 140, .5), inset 0 1px 0 rgba(255, 255, 255, .9);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+}
+.prism-mode-tab {
+  height: 30px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6d5c92;
+  transition: background .16s, color .16s, box-shadow .16s;
+}
+.prism-mode-tab:hover { color: #2a2142; }
+.prism-mode-tab.active {
+  background: #ffffff;
+  color: var(--red);
+  box-shadow: 0 6px 14px -8px rgba(80, 50, 160, .5);
+}
+
+.prism-visual {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 封面模式：悬浮封面卡 */
+.prism-cover-card {
+  width: clamp(210px, 37vh, 368px);
+  aspect-ratio: 1;
+  border-radius: 30px;
+  overflow: hidden;
+  transform: rotate(-2deg);
+  background: linear-gradient(135deg, #ffd9c0, #d5c4ff);
+  box-shadow: 0 42px 80px -36px rgba(72, 36, 140, .68), 0 0 0 8px rgba(255, 255, 255, .42), 0 0 0 1px rgba(255, 255, 255, .85);
+  transition: transform .45s cubic-bezier(.2, .8, .2, 1);
+}
+.prism-cover-card .cover-art {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  background: linear-gradient(135deg, #ffd9c0, #d5c4ff);
+}
+.prism-cover-card.cover-art,
+.prism-cover-card .cover-placeholder { font-size: 72px; color: rgba(255, 255, 255, .9); }
+.prism-visual.playing .prism-cover-card { transform: rotate(0deg) translateY(-4px); }
+
+/* 唱片模式：黑胶 + 居中封面 + 唱臂 */
+.prism-vinyl-wrap {
+  position: relative;
+  width: clamp(230px, 40vh, 400px);
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.prism-vinyl-disc {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: repeating-radial-gradient(circle at 50% 50%, #1a1526 0 2px, #2b2340 2px 4px, #14101d 4px 6px);
+  box-shadow: 0 36px 70px -30px rgba(40, 18, 80, .72), inset 0 0 0 2px rgba(255, 255, 255, .08), inset 0 0 60px rgba(0, 0, 0, .5);
+  animation: prism-spin 18s linear infinite;
+  animation-play-state: paused;
+}
+.prism-vinyl-disc::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 20deg, rgba(255, 255, 255, .16), transparent 22%, rgba(255, 255, 255, .1) 48%, transparent 72%, rgba(255, 255, 255, .16));
+  pointer-events: none;
+}
+.prism-visual.playing .prism-vinyl-disc { animation-play-state: running; }
+.prism-vinyl-cover {
+  position: relative;
+  width: 48%;
+  height: 48%;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, .58), 0 0 0 6px rgba(255, 255, 255, .12);
+}
+.prism-vinyl-cover .cover-art {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffd9c0, #d5c4ff);
+}
+.prism-vinyl-cover .cover-placeholder { font-size: 34px; color: rgba(255, 255, 255, .9); }
+.prism-vinyl-hole {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff, #d9d2ea 60%, #9c91b8);
+  box-shadow: 0 0 0 3px rgba(20, 14, 34, .9);
+  z-index: 2;
+  pointer-events: none;
+}
+@keyframes prism-spin { to { transform: rotate(360deg); } }
+
+.prism-tonearm {
+  position: absolute;
+  top: 2%;
+  right: -5%;
+  width: 28%;
+  height: 48%;
+  z-index: 3;
+  pointer-events: none;
+}
+.prism-tonearm::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 10%;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff, #c3b3ee 55%, #6c5ce7);
+  box-shadow: 0 8px 14px -6px rgba(50, 25, 100, .55);
+}
+.prism-tonearm::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  right: 16px;
+  width: 5px;
+  height: 86%;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #f6f1ff, #c7b8f0 60%, #8f7ed6);
+  transform-origin: 50% 0;
+  transform: rotate(-24deg);
+  transition: transform .85s cubic-bezier(.3, .9, .3, 1);
+  box-shadow: 0 10px 18px -10px rgba(50, 25, 100, .5);
+}
+/* 播放时唱臂落针搭到唱片沟纹上；暂停时摆回右上外侧（归位） */
+.prism-visual.playing .prism-tonearm::after { transform: rotate(12deg); }
+
+/* 频谱模式：Canvas 环形频谱 + 中央唱片 */
+.prism-spectrum-wrap {
+  position: relative;
+  width: clamp(250px, 45vh, 444px);
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.prism-spectrum-canvas {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  pointer-events: none;
+}
+.prism-spectrum-wrap .prism-vinyl-disc { width: 54%; height: 54%; }
+.prism-spectrum-wrap .prism-vinyl-cover { width: 50%; height: 50%; }
+
+/* ---------------- 歌曲信息 + 操作区：合并为一张玻璃卡片（上信息 / 下操作 / 细线分隔） ---------------- */
+.full-player.fp-style-prism .fp-now {
+  position: absolute;
+  left: 28%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  width: min(340px, 40vw);
+  padding: 12px 12px 8px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, .62);
+  border: 1px solid rgba(255, 255, 255, .88);
+  box-shadow: 0 22px 46px -24px rgba(70, 40, 140, .55), inset 0 1px 0 rgba(255, 255, 255, .92);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+}
+.full-player.fp-style-prism .fp-song-meta {
+  position: static;
+  transform: none;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 2px 4px 12px;
+  gap: 12px;
+  justify-content: center;
+  border: 0;
+  border-bottom: 1px solid rgba(108, 92, 231, .12);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.full-player.fp-style-prism .fp-meta-cover {
+  border-radius: 12px;
+  box-shadow: 0 8px 18px -10px rgba(50, 25, 100, .5), inset 0 0 0 1px rgba(255, 255, 255, .45);
+}
+.full-player.fp-style-prism .fp-song-title { color: #2a2142; font-size: 16px; text-shadow: none; }
+.full-player.fp-style-prism .fp-song-sub { color: #6d5f8a; }
+.full-player.fp-style-prism .fp-quality {
+  color: var(--red);
+  border-color: rgba(108, 92, 231, .45);
+}
+
+.full-player.fp-style-prism .fp-actions {
+  position: static;
+  transform: none;
+  width: 100%;
+  margin: 0;
+  padding: 8px 2px 2px;
+  gap: 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.full-player.fp-style-prism .fp-action,
+.full-player.fp-style-prism .dl-action { color: #5a4a7e; }
+.full-player.fp-style-prism .fp-action:hover,
+.full-player.fp-style-prism .dl-action:hover {
+  color: var(--red);
+  background: rgba(108, 92, 231, .1);
+}
+.full-player.fp-style-prism .fp-action.liked,
+.full-player.fp-style-prism .fp-lyric-tool-toggle.active { color: var(--red); }
+
+/* ---------------- 右侧歌词面板（完整可滚动列表） ---------------- */
+.full-player.fp-style-prism .fp-right {
+  position: absolute;
+  top: 74px;
+  right: 30px;
+  bottom: 20px;
+  left: 56.5%;
+  z-index: 5;
+  padding: 18px 20px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, .5);
+  border: 1px solid rgba(255, 255, 255, .82);
+  box-shadow: 0 32px 64px -40px rgba(70, 40, 140, .58), inset 0 1px 0 rgba(255, 255, 255, .92);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  overflow: hidden;
+}
+.full-player.fp-style-prism .fp-lyric-list {
+  padding: 16% 8px;
+  color: #453962;
+}
+.full-player.fp-style-prism .lyric-text {
+  color: rgba(69, 57, 98, .48);
+  font-size: 16px;
+}
+.full-player.fp-style-prism .lyric-line.past .lyric-text { color: rgba(69, 57, 98, .3); }
+.full-player.fp-style-prism .lyric-line.active .lyric-text {
+  color: var(--red);
+  font-size: 20px;
+  font-weight: 700;
+}
+.full-player.fp-style-prism .lyric-line:hover .lyric-text { color: #2a2142; }
+.full-player.fp-style-prism .lyric-trans { color: rgba(69, 57, 98, .5); }
+.full-player.fp-style-prism .lyric-line.active .lyric-trans { color: rgba(69, 57, 98, .66); }
+.full-player.fp-style-prism .fp-lyric-empty { color: #6d5f8a; }
+
+/* ---------------- 底部控制条 / 歌词工具 / 浮层（浅色版） ---------------- */
+.full-player.fp-style-prism .fp-controls {
+  background: rgba(255, 255, 255, .58);
+  border-top: 1px solid rgba(255, 255, 255, .86);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .92), 0 -16px 36px -26px rgba(60, 35, 120, .42);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+.full-player.fp-style-prism .fp-progress .time { color: #5a4a7e; }
+.full-player.fp-style-prism .fp-ctrl { color: #4a3a72; }
+.full-player.fp-style-prism .fp-ctrl:hover { background: rgba(108, 92, 231, .1); color: var(--red); }
+.full-player.fp-style-prism .fp-play-btn {
+  background: #221a35;
+  color: #ffffff;
+  box-shadow: 0 14px 26px -12px rgba(30, 20, 60, .85), inset 0 1px 0 rgba(255, 255, 255, .24);
+}
+.full-player.fp-style-prism .fp-play-btn:hover { background: #34284f; color: #ffffff; }
+
+.full-player.fp-style-prism .lt-offset {
+  background: rgba(255, 255, 255, .56);
+  border-color: rgba(255, 255, 255, .86);
+}
+.full-player.fp-style-prism .lt-offset-hint,
+.full-player.fp-style-prism .lt-offset-val,
+.full-player.fp-style-prism .lt-search-btn { color: #5a4a7e; }
+.full-player.fp-style-prism .lt-offset-val.active { color: var(--red); }
+.full-player.fp-style-prism .lt-offset button { color: #4a3a72; }
+.full-player.fp-style-prism .lt-offset button:hover { color: var(--red); background: rgba(108, 92, 231, .1); }
+.full-player.fp-style-prism .lt-search-btn {
+  background: rgba(255, 255, 255, .56);
+  border-color: rgba(255, 255, 255, .86);
+}
+.full-player.fp-style-prism .lt-search-btn.active {
+  border-color: rgba(108, 92, 231, .5);
+  color: var(--red);
+}
+.full-player.fp-style-prism .lyric-search-panel {
+  background: rgba(255, 255, 255, .94);
+  border-color: rgba(255, 255, 255, .95);
+  box-shadow: 0 24px 54px -26px rgba(60, 30, 120, .5);
+}
+.full-player.fp-style-prism .lyric-search-panel input {
+  background: rgba(255, 255, 255, .82);
+  border-color: rgba(108, 92, 231, .18);
+  color: #2a2142;
+}
+.full-player.fp-style-prism .lyric-search-panel .ls-msg { color: #6d5f8a; }
+.full-player.fp-style-prism .lyric-search-panel .ls-cancel {
+  border-color: rgba(108, 92, 231, .2);
+  color: #5a4a7e;
+}
+.full-player.fp-style-prism .lyric-search-panel .ls-restore { color: #7b6c9a; }
+.full-player.fp-style-prism .fp-fav-menu {
+  background: rgba(255, 255, 255, .95);
+  border-color: rgba(255, 255, 255, .95);
+  color: #2a2142;
+  box-shadow: 0 24px 54px -26px rgba(60, 30, 120, .5);
+}
+.full-player.fp-style-prism .fp-fav-head { color: #7b6c9a; }
+.full-player.fp-style-prism .fp-fav-item { color: #2a2142; }
+.full-player.fp-style-prism .fp-fav-item:hover { background: rgba(108, 92, 231, .08); }
+.full-player.fp-style-prism .fp-fav-new { border-top-color: rgba(108, 92, 231, .14); }
+.full-player.fp-style-prism .fp-fav-new input {
+  background: rgba(255, 255, 255, .82);
+  border-color: rgba(108, 92, 231, .18);
+  color: #2a2142;
+}
+
+.full-player.fp-style-prism .fp-style-entry {
+  color: #4a3a72;
+  border-color: rgba(255, 255, 255, .86);
+  background: rgba(255, 255, 255, .56);
+}
+.full-player.fp-style-prism .fp-style-entry:hover,
+.full-player.fp-style-prism .fp-style-entry.active {
+  color: var(--red);
+  background: rgba(255, 255, 255, .92);
+  border-color: rgba(108, 92, 231, .34);
+}
+.full-player.fp-style-prism .fp-style-panel {
+  background: rgba(255, 255, 255, .94);
+  border-color: rgba(255, 255, 255, .95);
+  color: #2a2142;
+  box-shadow: 0 26px 60px -26px rgba(60, 30, 120, .52);
+}
+.full-player.fp-style-prism .fps-close { color: #7b6c9a; }
+.full-player.fp-style-prism .fps-close:hover { background: rgba(108, 92, 231, .1); color: var(--red); }
+.full-player.fp-style-prism .fps-tip { color: #8578a3; }
+.full-player.fp-style-prism .fps-item { color: #4a3a72; }
+.full-player.fp-style-prism .fps-item:hover { background: rgba(108, 92, 231, .08); }
+.full-player.fp-style-prism .fps-item.active {
+  border-color: var(--red);
+  background: rgba(108, 92, 231, .12);
+  color: #2a2142;
+}
+.full-player.fp-style-prism .fps-check { background: var(--red); }
+
+/* ---------------- 响应式 ---------------- */
+@media (max-width: 900px) {
+  .full-player.fp-style-prism .fp-dock-top { left: 20px; }
+  .prism-stage { padding: 58px 12px 146px; }
+  .full-player.fp-style-prism .fp-now { left: 27%; bottom: 18px; width: min(300px, 38vw); padding: 10px 10px 6px; }
+  .full-player.fp-style-prism .fp-song-meta { padding: 2px 4px 10px; }
+  .full-player.fp-style-prism .fp-right { top: 68px; right: 16px; bottom: 14px; left: 57%; padding: 14px 14px; border-radius: 22px; }
+}
+
+@media (max-width: 680px) {
+  .full-player.fp-style-prism .fp-body {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .full-player.fp-style-prism .fp-dock-top {
+    position: static;
+    align-self: center;
+    margin: 0 0 6px;
+    opacity: .85;
+  }
+  .prism-stage {
+    position: relative;
+    top: auto;
+    left: auto;
+    bottom: auto;
+    width: 100%;
+    flex: 0 0 auto;
+    height: 282px;
+    padding: 52px 10px 4px;
+    z-index: 2;
+  }
+  .prism-mode-tabs { top: 8px; }
+  .prism-mode-tab { height: 28px; padding: 0 14px; font-size: 11.5px; }
+  .prism-cover-card { width: min(40vw, 168px); border-radius: 22px; box-shadow: 0 28px 54px -26px rgba(72, 36, 140, .68), 0 0 0 5px rgba(255, 255, 255, .42); }
+  .prism-vinyl-wrap { width: min(46vw, 184px); }
+  .prism-spectrum-wrap { width: min(54vw, 210px); }
+  .prism-tonearm::before { width: 11px; height: 11px; }
+  .prism-tonearm::after { width: 4px; right: 12px; top: 8px; }
+
+  .full-player.fp-style-prism .fp-now {
+    position: static;
+    transform: none;
+    margin: 2px auto 10px;
+    width: min(324px, 90vw);
+    padding: 10px 10px 6px;
+  }
+  .full-player.fp-style-prism .fp-song-meta {
+    padding: 2px 4px 10px;
+    justify-content: flex-start;
+  }
+  .full-player.fp-style-prism .fp-meta-cover { width: 40px; height: 40px; }
+  .full-player.fp-style-prism .fp-song-title { font-size: 16px; text-align: left; }
+  .full-player.fp-style-prism .fp-actions {
+    padding: 8px 2px 2px;
+    justify-content: center;
+  }
+  .full-player.fp-style-prism .fp-right {
+    position: static;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+    width: auto;
+    margin: 0 14px 14px;
+    padding: 10px 14px;
+    min-height: 132px;
+    max-height: 26vh;
+    border-radius: 20px;
+  }
+  .full-player.fp-style-prism .fp-lyric-list { padding: 10% 4px; }
+  .full-player.fp-style-prism .lyric-text { font-size: 14px; }
+  .full-player.fp-style-prism .lyric-line.active .lyric-text { font-size: 17px; }
+  .full-player.fp-style-prism .fp-controls { padding: 10px 12px 14px; }
+  .full-player.fp-style-prism .fp-style-panel { right: -8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prism-vinyl-disc { animation: none !important; }
+  .prism-tonearm::after { transition: none !important; }
+  .prism-cover-card { transition: none !important; }
+  .full-player.fp-style-prism .fp-ctrl { transition: none !important; }
+}

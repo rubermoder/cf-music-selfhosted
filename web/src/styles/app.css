@@ -1,0 +1,53 @@
+/* CF Music 全局样式入口：按下列顺序引入各分区，顺序即层叠优先级，勿调整。 */
+@import './theme.css';
+@import './layout.css';
+@import './library.css';
+@import './discover.css';
+@import './components.css';
+@import './player-stage.css';
+@import './queue.css';
+@import './admin.css';
+@import './download-progress.css';
+@import './responsive.css';
+/* 全站 iOS27 Liquid Glass 质感层：置于所有组件/响应式样式之后（覆盖实心背景）；
+   本层只改 background/backdrop-filter/border-color/box-shadow，不动布局，内容层保持清晰。 */
+@import './liquid-glass.css';
+/* Dawn 朝霞主题层：全部规则限定 [data-theme="dawn"] 的配色/令牌 + 全主题共用 DawnHomeTop 组件样式 */
+@import './dawn.css';
+/* 全站统一设计语言层（朝霞设计语言，2026-12-16）：暖色氛围画布 / 玻璃侧栏 / 浮动播放条 /
+   大圆角玻璃卡 / 胶囊 tab / 方图卡片 / 白底圆形播放键，所有主题共用布局与组件语言 */
+@import './dawn-ui.css';
+/* Prism 星环全屏播放器样式层（第 7 套样式）：作用域 .fp-style-prism，覆盖通用沉浸深色规则 */
+@import './prism.css';
+
+/* ============================================================================
+   全站次级按钮：统一玻璃质感层
+   来源：docs/设计调研-全站按钮玻璃态统一.md（shadcn 变体分层 / builderz glass / Radix 色阶）
+   specificity 策略：本层选择器均为 0,1,0（单类）或 0,1,1（类+元素），置于所有组件规则之后，
+   恰好覆盖各按钮「常态」基础规则；组件自带 :hover / .active（0,2,0+）特异性更高，
+   交互态与选中态原样保留，无需逐文件改动。7 套主题靠语义变量自动适配。
+   ============================================================================ */
+.section-expand, .section-more,
+.discover-tab, .lib-tab, .lib-shuffle, .catalog-sort-btn,
+.admin-refresh, .admin-tab, .admin-mini-btn, .admin-icon-btn, .admin-subsonic, .admin-glass-btn,
+.fp-dock-btn, .lt-search-btn, .search-back, .chip-icon-btn, .sp-icon-btn,
+.quality-pill, .lib-search, .lib-select, .tabs button,
+.mini-btn.outline, .mini-btn.danger {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-btn-shadow);
+  -webkit-backdrop-filter: blur(var(--glass-btn-blur)); backdrop-filter: blur(var(--glass-btn-blur));
+}
+/* hover 补齐顶光（与组件 hover 同特异性 0,2,0、后置覆盖阴影；位移/染色由组件保留） */
+.section-expand:hover, .section-more:hover,
+.discover-tab:hover, .lib-tab:hover, .admin-tab:hover, .admin-glass-btn:hover, .catalog-sort-btn:hover,
+.fp-dock-btn:hover, .tabs button:hover {
+  box-shadow: var(--glass-btn-shadow), var(--edge-diffuse);
+}
+/* primary 实心按钮：保留主题色填充，仅补顶光、去掉无效 blur，与玻璃层同一套光感语言 */
+.discover-tab.active, .admin-tab.active, .lib-tab.active, .tabs button.active,
+.search-btn, .admin-primary-btn, .discover-empty-btn, .fp-play-btn,
+.mini-btn:not(.outline):not(.danger) {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: var(--edge-top-hl), 0 5px 16px rgba(var(--accent-rgb), .24);
+}

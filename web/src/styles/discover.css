@@ -1,0 +1,484 @@
+/* {desc} — 从 app.css 拆分，层叠顺序由 app.css 的 @import 顺序保证（勿调整引入顺序）。 */
+/* 全局卡片列宽基准：发现页所有封面卡网格共用，改一处即全站统一（详情见 docs/设计调研-发现页卡片尺寸全局统一.md）。 */
+/* 196px/22px：对标 Apple Music 媒体网格（minmax(200px,1fr) + 24px gap）的舒适档，
+   介于此前「160px 过密像导航站」与「240px+ 过大」之间；仍用 auto-fill，宽屏只增列不撑大单卡。 */
+:root { --card-col: 196px; --card-gap: 22px; }
+/* SearchView 清空按钮（历史类名沿用 hero-clear） */
+.hero-clear { color: var(--text-sub); font-size: 20px; padding: 0 4px; line-height: 1; }
+.hero-clear:hover { color: var(--text-soft); }
+
+/* 分区通用：统一标题基线 + 右侧操作区，保证各模块左边缘与标题对齐一致 */
+.discover-section { margin-bottom: 30px; }
+/* 精选预览网格容器：用 container query 按「模块实际宽度」而非视口锁列数。
+   侧栏在 980px 收起后主区反而变宽，视口断点会误判；容器查询直接反映可用宽度。 */
+.preview-grid-section { container-type: inline-size; }
+/* 全站统一「编辑感眉标」：主题色短竖线 + 大写宽字距，用于各分区标题上方。
+   收敛原先散落的 ae-kicker / catalog-kicker / spotlight-eyebrow 等各种写法为一套语义，
+   保证发现页、详情页、搜索页的 editorial 节奏一致（全局设计语言）。 */
+.eyebrow-kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 800;
+  letter-spacing: 1.6px; color: var(--red); text-transform: uppercase; line-height: 1.3; }
+.eyebrow-kicker::before { content: ''; width: 16px; height: 2px; border-radius: 2px; background: currentColor; flex: 0 0 16px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 34px; margin-bottom: 14px; }
+.section-title { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.section-title-line { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.section-head h2 { font-size: 19px; font-weight: 700; flex: 0 0 auto; }
+.section-sub { font-size: 12px; color: var(--text-sub); font-weight: 400;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.section-more { display: inline-flex; align-items: center; min-height: var(--control-h); padding: 0 10px;
+  border-radius: var(--control-radius); font-size: 13px; color: var(--text-sub); flex: 0 0 auto;
+  transition: color .15s, background .15s; }
+.section-more:hover { color: var(--red); background: var(--hover); }
+/* 分区展开/收起：松弛网格的「看更多」入口，居中 pill + 立体边缘 */
+.section-expand { display: flex; align-items: center; justify-content: center; margin: 24px auto 0;
+  min-height: 40px; padding: 0 22px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  color: var(--text-soft); background: var(--card); border: 1px solid var(--border);
+  box-shadow: var(--edge-line), var(--edge-contact); transition: color .15s, border-color .15s, transform .15s; }
+.section-expand:hover { color: var(--red); border-color: var(--accent-border); transform: translateY(-1px); }
+
+/* 多平台复合：每条数据的平台角标（封面左上角 / 文字内联） */
+.platform-tag { display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 4px; border-radius: 5px;
+  color: var(--on-accent); font-size: 10px; font-weight: 700; line-height: 1;
+  box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+.platform-tag.tag-inline { margin-right: 5px; vertical-align: 1px; height: 15px; min-width: 15px;
+  font-size: 9px; padding: 0 3px; border-radius: 4px; box-shadow: none; }
+/* 单模块加载/空态占位：与内容面板同宽 */
+.module-skeleton { min-height: 120px; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; color: var(--text-sub); background: var(--card);
+  border-radius: 12px; box-shadow: var(--shadow); }
+
+/* ---- 子选项卡：仿网易云首页分类，sticky 吸顶 + 横向可滚动 ---- */
+.discover-tabs { position: sticky; top: 0; z-index: 12; display: flex; align-items: center; gap: 6px;
+  margin: 0 0 20px; padding: 8px 4px; overflow-x: auto; scrollbar-width: none;
+  background: linear-gradient(180deg, var(--bg) 74%, transparent); }
+.discover-tabs::-webkit-scrollbar { display: none; }
+/* 子选项 tab：未选中为立体软胶囊（色阶 step3 淡底 + 立体边缘），hover 抬升并染主题色；
+   选中为主色实心 + 顶光高光（shadcn Pill Tabs 实心填充 + Aglaia「颜色+字重双变化」）。 */
+.discover-tab { flex: 0 0 auto; height: 34px; padding: 0 17px; border-radius: 999px; font-size: 13px; font-weight: 500;
+  letter-spacing: .5px; /* 四字统一后轻微字距让排版更舒展齐整 */
+  color: var(--text-soft); background: var(--surface); border: 1px solid var(--border); white-space: nowrap;
+  box-shadow: var(--edge-line), var(--edge-contact);
+  transition: color .18s, background .18s, border-color .18s, transform .18s, box-shadow .18s; }
+.discover-tab:hover { color: var(--red); border-color: var(--accent-border);
+  background: color-mix(in srgb, rgb(var(--accent-rgb)) 7%, var(--surface)); transform: translateY(-1px);
+  box-shadow: var(--edge-contact), var(--edge-diffuse); }
+.discover-tab:active { transform: translateY(0) scale(.97); box-shadow: none; }
+.discover-tab.active { color: var(--on-accent); background: var(--red); border-color: var(--red);
+  box-shadow: 0 4px 14px rgba(var(--accent-rgb),.25), var(--edge-top-hl); font-weight: 700; }
+.discover-tab.active:hover { background: var(--red-dark); border-color: var(--red-dark); transform: none; }
+@media (prefers-reduced-motion: reduce) { .discover-tab { transition: none; } }
+
+/* ---- 封面流 Banner（Swiper EffectCoverflow）----
+   主卡固定幅面（封顶 570px，不随页面变宽而放大），容器通栏；
+   两侧按页面实际宽度露出多张折叠缩放的缩略卡，宽屏自然排布更多张。
+   参考：docs/设计调研-发现页轮播宽屏限幅.md、docs/设计调研-登录输入框呼吸感与轮播边缘淡出.md */
+/* 容器通栏 + 裁切：外层裁掉溢出内容区的余卡；内层 swiper overflow:visible 让 3D 透视正常渲染。 */
+.discover-carousel { position: relative; overflow: hidden; width: 100%;
+  margin: -8px 0 26px; }
+.coverflow-swiper { overflow: visible !important; }
+/* 主卡固定宽 min(570px,88vw)：宽屏不再同比撑大，两侧因此有空间排多张折叠卡；窄屏自适应 */
+.coverflow-slide { width: min(570px, 88vw); height: auto; }
+/* 单张 banner：横版主视觉卡，恢复圆角与立体边缘（Coverflow 是独立卡片流，与全站卡片语言统一）。
+   比例用 aspect-ratio 锁定为 2:1（Web Banner 标准，取代原固定 160px 高度造成的 4.28:1 过扁长条）。
+   图文用 Grid 两列 + 真实 gap（文案 minmax(0,1fr)、封面固定百分比列）：文案物理上无法侵入封面列，
+   彻底杜绝长标题被封面遮挡（原 absolute 叠放靠百分比对齐，文案 right:37% 与封面 left:62% 重叠 7px）。 */
+.banner-card { position: relative; width: 100%; aspect-ratio: 2 / 1; display: grid;
+  grid-template-columns: minmax(0, 1fr) 36%; align-items: center; gap: 3%; padding: 0 5%;
+  text-align: left; overflow: hidden;
+  border-radius: 16px; background: var(--card); border: 0;
+  box-shadow: var(--edge-line), var(--edge-contact), var(--edge-diffuse), var(--edge-top-hl);
+  transition: box-shadow .2s, filter .2s; }
+/* 仅激活项 hover 上浮高亮，两侧缩略卡不抢焦点（Swiper 写 --swiper-slide-progress，越接近 0 越居中） */
+.coverflow-slide.swiper-slide-active .banner-card:hover { filter: brightness(1.06);
+  box-shadow: var(--edge-line), var(--edge-contact), 0 16px 30px -10px rgba(0,0,0,.3), var(--edge-top-hl); }
+/* 背景层：放大 + 虚化 + 适度提亮（brightness 跟随主题，保留封面色彩融入主题）；scale 消除边缘透白 */
+.banner-bg { position: absolute; inset: -14%; width: 128%; height: 128%;
+  filter: blur(28px) saturate(1.3) brightness(var(--banner-cover-bright)); transform: scale(1.08); }
+.banner-bg img { width: 100%; height: 100%; object-fit: cover; }
+.banner-bg .cover-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+/* 遮罩：用主题主色派生渐变替代纯黑，横幅自动与当前主题同色系（四主题各自覆盖 --banner-tint-*） */
+.banner-veil { position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(100deg, var(--banner-tint-a) 0%, var(--banner-tint-b) 100%),
+    linear-gradient(0deg, rgba(0,0,0,.22), transparent 55%); }
+/* 前景：网易云「左文右图」范式——左侧文案组（小标签/大标题/描述行左对齐），右侧独立圆角封面。
+   封面作为独立海报浮在卡片内：上/下/右三边等距留白 16px（不贴边），无描边只留投影。 */
+/* 左文右图构图：文案占左列（minmax(0,1fr) 约 60%，黄金分割 4:6），min-width:0 允许列内收缩，
+   overflow-wrap:anywhere 让超长中文串在列内断行，不再溢出到封面列。视觉重心略偏上（底部给指示点留位）。 */
+.banner-copy { position: relative; z-index: 2; min-width: 0;
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 18px; color: #fff;
+  padding-bottom: 16px; }
+.banner-eyebrow { display: inline-flex; align-items: center; gap: 7px; max-width: 100%;
+  font-size: 12px; font-weight: 600; letter-spacing: .6px; color: rgba(255,255,255,.92);
+  text-shadow: 0 1px 6px rgba(0,0,0,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.banner-eyebrow-rule { width: 18px; height: 2px; border-radius: 2px; background: rgba(255,255,255,.9); flex: 0 0 18px; }
+/* 标题放大到卡高 ~11%（≥1/10 的可读基准），负字距提升精致度，撑起左半视觉重量 */
+.banner-title { max-width: 100%; overflow-wrap: anywhere; word-break: break-word;
+  font-size: 38px; font-weight: 800; line-height: 1.18; letter-spacing: -.6px;
+  text-shadow: 0 2px 12px rgba(0,0,0,.55); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* 播放量做成玻璃胶囊，与方封面形状呼应、提升信息层级精致度 */
+.banner-sub { display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
+  padding: 5px 11px; border: 1px solid rgba(255,255,255,.26); border-radius: 999px;
+  background: rgba(0,0,0,.2); font-size: 12px; font-weight: 600; color: rgba(255,255,255,.9);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 封面框占 Grid 右列（桌面 33%，图文比接近 6:4），aspect-ratio 1 锁正方形、随列宽等比缩放；
+   列间 gap:3% 是文案与封面的物理安全距离，不再依赖绝对定位坐标。 */
+.banner-cover-frame { display: block; position: relative; z-index: 2; width: 100%; aspect-ratio: 1 / 1;
+  border-radius: 16px; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.banner-cover { width: 100%; height: 100%; }
+.banner-cover img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.banner-cover .cover-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.carousel-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 4; width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 24px; line-height: 1;
+  color: #fff; background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.25); backdrop-filter: blur(6px);
+  opacity: 0; transition: opacity .18s, background .18s; }
+.discover-carousel:hover .carousel-arrow { opacity: 1; }
+.carousel-arrow:hover { background: rgba(0,0,0,.55); }
+.car-prev { left: 10px; } .car-next { right: 10px; }
+.carousel-dots { position: absolute; left: 0; right: 0; bottom: 11px; z-index: 3; display: flex; justify-content: center; gap: 7px; }
+.carousel-dot { width: 7px; height: 7px; border-radius: 999px; background: rgba(255,255,255,.5);
+  box-shadow: 0 1px 4px rgba(0,0,0,.3); transition: width .25s, background .25s; }
+.carousel-dot.active { width: 22px; background: #fff; }
+@media (max-width: 980px) {
+  .banner-card { grid-template-columns: minmax(0, 1fr) 38%; gap: 2.5%; padding: 0 4%; }
+  .banner-copy { gap: 12px; padding-bottom: 12px; }
+  .banner-title { font-size: 27px; }
+}
+@media (max-width: 680px) {
+  .banner-card { grid-template-columns: minmax(0, 1fr) 38%; gap: 2%; padding: 0 4%; }
+  .banner-copy { gap: 8px; padding-bottom: 8px; }
+  /* 移动端文案列窄，20 字长标题两行放不下会被省略；放 3 行保证末尾完整不被截断 */
+  .banner-title { font-size: 18px; letter-spacing: -.3px; -webkit-line-clamp: 3; line-height: 1.24; }
+  .banner-eyebrow { font-size: 10px; }
+  .banner-sub { font-size: 10px; padding: 4px 9px; }
+}
+/* 尊重减少动态效果：3D 已在 JS 关掉（rotate/depth=0、scale=1、speed=0、autoplay=false），这里兜底去过渡 */
+@media (prefers-reduced-motion: reduce) {
+  .coverflow-swiper .swiper-wrapper { transition-duration: 0ms !important; }
+}
+
+/* ---- 精选推荐歌单：竖版杂志卡（仿网易云 / QQ音乐热门歌单）----
+   封面铺满整卡（约 4:5 竖版），顶部耳机图标 + 播放量胶囊、底部白色标题两行叠底，
+   标题下方一行平台/类型小字，去掉独立文字区让封面主导视觉。 */
+/* 宽屏封顶：卡片随 1fr 会无限放大（1920→240px / 2560→344px），给容器设最大宽度并居中，
+   让单卡稳定在约 200px，与 1440 下的舒适尺寸一致；窄屏仍由 min(196px,100%) 自适应。 */
+.playlist-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--card-col),100%),1fr));
+  gap: var(--card-gap); }
+.shelf-card { position: relative; display: block; text-align: left; padding: 0; border: 0; border-radius: 14px;
+  overflow: hidden; background: var(--card); aspect-ratio: 4 / 5;
+  box-shadow: var(--edge-line), var(--edge-contact), var(--edge-diffuse), var(--edge-top-hl);
+  transition: transform .22s cubic-bezier(.2,.8,.25,1), box-shadow .22s; }
+.shelf-card:hover { transform: translateY(-5px);
+  box-shadow: var(--edge-line), var(--edge-contact), 0 20px 38px -12px rgba(var(--accent-rgb),.34), var(--edge-top-hl); }
+.shelf-cover { width: 100%; height: 100%; }
+.shelf-cover .cover-art, .shelf-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.2,.8,.25,1); }
+.shelf-card:hover .shelf-cover img, .shelf-card:hover .shelf-cover .cover-art { transform: scale(1.06); }
+/* 上下双向渐变：顶部托住播放量胶囊、底部托住白色标题，中间给封面留呼吸感 */
+.shelf-shade { position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(0deg, rgba(0,0,0,.82) 0%, rgba(0,0,0,.28) 32%, transparent 56%),
+    linear-gradient(180deg, rgba(0,0,0,.42) 0%, transparent 26%); }
+/* 编辑感序号：斜体大号压封面左上，与热榜 chart-rank 同一套 editorial 语言 */
+.shelf-rank { position: absolute; z-index: 2; top: 8px; left: 11px; color: #fff;
+  font-size: 28px; font-weight: 800; font-style: italic; line-height: 1; letter-spacing: -1.5px;
+  text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+/* 播放量胶囊：耳机图标 + 播放量，半透明玻璃底；让位左上序号后移到顶栏偏下 */
+.shelf-plays { position: absolute; top: 44px; left: 11px; z-index: 2; display: inline-flex; align-items: center; gap: 4px;
+  height: 22px; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff;
+  background: rgba(0,0,0,.42); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(8px);
+  text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.shelf-card .platform-tag { position: absolute; top: 10px; right: 10px; z-index: 2; }
+/* 悬浮播放按钮：右下角淡入 */
+.shelf-play { position: absolute; right: 12px; bottom: 62px; z-index: 2; width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 15px; padding-left: 2px;
+  background: var(--red); color: var(--on-accent); box-shadow: 0 6px 16px rgba(0,0,0,.4);
+  opacity: 0; transform: translateY(8px) scale(.9); transition: opacity .22s, transform .22s; }
+.shelf-card:hover .shelf-play { opacity: 1; transform: none; }
+/* 标题叠底：白色两行截断 + 平台/类型小字 */
+.shelf-info { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 2; color: #fff;
+  display: flex; flex-direction: column; gap: 4px; }
+.shelf-name { font-size: 14px; font-weight: 700; line-height: 1.35; text-shadow: 0 2px 8px rgba(0,0,0,.7);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.shelf-sub { font-size: 11px; color: rgba(255,255,255,.82); text-shadow: 0 1px 6px rgba(0,0,0,.7);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- 歌单广场：松弛 Bento 网格（首页编辑精选之外的全量浏览）----
+   源自 Apple Music DESIGN.md：大封面 + 24px 网格间距 + 首卡跨栏做视觉焦点，
+   让封面承载视觉重量、chrome 保持安静；限量 12 张 + 展开全部，避免密密麻麻。 */
+.playlist-bento { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(224px,100%),1fr));
+  grid-auto-rows: 216px; gap: 24px; }
+.bento-card { position: relative; min-width: 0; min-height: 0; text-align: left; border-radius: 18px; overflow: hidden;
+  background: var(--card); border: 0;
+  box-shadow: var(--edge-line), var(--edge-contact), var(--edge-diffuse), var(--edge-top-hl);
+  display: flex; flex-direction: column; transition: transform .24s cubic-bezier(.2,.8,.25,1), box-shadow .24s; }
+/* 顶光渐变：卡面上半部 2~5% 亮化叠加，强化物理立体（盖在封面上，内容层不受影响） */
+.bento-card::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: var(--card-lift-grad); }
+.bento-card:hover { transform: translateY(-4px);
+  box-shadow: var(--edge-line), var(--edge-contact), 0 18px 34px -10px rgba(var(--accent-rgb),.32), var(--edge-top-hl); }
+.bento-feature { grid-column: span 2; grid-row: span 2; }
+.bento-cover-wrap { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.bento-cover { width: 100%; height: 100%; transition: transform .5s cubic-bezier(.2,.8,.25,1); }
+.bento-cover .cover-art, .bento-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.2,.8,.25,1); }
+.bento-card:hover .bento-cover img, .bento-card:hover .bento-cover .cover-art { transform: scale(1.05); }
+.bento-feature .bento-cover .cover-art, .bento-feature .bento-cover img { object-position: center 30%; }
+.platform-tag { z-index: 2; }
+.bento-cover-wrap .platform-tag { position: absolute; top: 12px; left: 12px; }
+.bento-count { position: absolute; top: 12px; right: 12px; padding: 3px 9px; border-radius: 999px;
+  background: rgba(0,0,0,.5); color: #fff; font-size: 11px; font-weight: 700; z-index: 2; backdrop-filter: blur(6px); }
+/* 悬浮播放按钮：hover 从封面右下角淡入 */
+.bento-play { position: absolute; right: 14px; bottom: 14px; z-index: 2; width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 14px; padding-left: 2px;
+  background: var(--red); color: var(--on-accent); box-shadow: 0 6px 16px rgba(0,0,0,.38);
+  opacity: 0; transform: translateY(6px); transition: opacity .22s, transform .22s; }
+.bento-card:hover .bento-play { opacity: 1; transform: none; }
+.bento-feature .bento-play { width: 52px; height: 52px; font-size: 19px; right: 20px; bottom: 20px; }
+.bento-name { flex: 0 0 auto; padding: 11px 14px 14px; font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--text);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bento-feature .bento-name { font-size: 20px; font-weight: 800; padding: 16px 20px 18px; letter-spacing: -.3px; }
+
+/* 热榜：Apple Music editorial card 范式——封面主导的方形榜单海报 + 松弛 24px 网格。
+   序号斜体压在封面左上，标题叠底；放大卡片、限量 12 张，去掉密密麻麻的导航站条目感。 */
+.chart-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--card-col),100%),1fr)); gap: var(--card-gap); }
+/* 精选预览网格：所有封面卡共用 --card-col 基准 + auto-fill 自适应列数。
+   宽屏自动多列（卡宽稳定不膨胀、歌单靠更多卡片填满而非留白），窄屏自动少列；
+   不再用 repeat(6) 硬编码 + container query，避免「越宽卡越大」与「限幅留白」两类问题。 */
+.chart-card { position: relative; display: block; aspect-ratio: 1 / 1; padding: 0; border: 0; border-radius: 18px;
+  overflow: hidden; background: var(--card); text-align: left;
+  box-shadow: var(--edge-line), var(--edge-contact), var(--edge-diffuse), var(--edge-top-hl);
+  transition: transform .24s cubic-bezier(.2,.8,.25,1), box-shadow .24s; }
+.chart-card:hover { transform: translateY(-5px);
+  box-shadow: var(--edge-line), var(--edge-contact), 0 22px 42px -12px rgba(var(--accent-rgb),.36), var(--edge-top-hl); }
+.chart-cover { position: absolute; inset: 0; width: 100%; height: 100%; }
+.chart-cover .cover-art, .chart-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.2,.8,.25,1); }
+.chart-card:hover .chart-cover .cover-art, .chart-card:hover .chart-cover img { transform: scale(1.06); }
+.chart-shade { position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(0,0,0,.34) 0%, transparent 34%, rgba(0,0,0,.14) 52%, rgba(0,0,0,.84) 100%); }
+.chart-rank { position: absolute; z-index: 2; top: 10px; left: 12px; color: #fff;
+  font-size: 30px; font-weight: 800; font-style: italic; line-height: 1; letter-spacing: -1.5px;
+  text-shadow: 0 2px 12px rgba(0,0,0,.55); }
+.chart-card .chart-platform { position: absolute; z-index: 2; top: 12px; right: 12px; }
+.chart-info { position: absolute; z-index: 2; left: 12px; right: 52px; bottom: 12px;
+  display: flex; flex-direction: column; gap: 4px; color: #fff; }
+.chart-name { font-size: 14px; font-weight: 700; line-height: 1.35; text-shadow: 0 2px 8px rgba(0,0,0,.6);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.chart-update { font-size: 11px; color: rgba(255,255,255,.84); text-shadow: 0 1px 6px rgba(0,0,0,.6);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chart-play { position: absolute; z-index: 2; right: 11px; bottom: 11px; width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; padding-left: 1px; font-size: 11px;
+  background: var(--red); color: var(--on-accent); box-shadow: 0 6px 16px rgba(0,0,0,.38);
+  opacity: 0; transform: translateY(6px) scale(.9); transition: opacity .22s, transform .22s; }
+.chart-card:hover .chart-play { opacity: 1; transform: none; }
+
+/* 新歌速递：方形封面主导的编辑感网格（Spotify Square Album Card + 全站 --edge-* 语言）。
+   1:1 封面承载视觉重量，序号/平台角标压角，标题与来源落在封面下方，hover 抬升 + 播放键淡入。 */
+.release-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--card-col),100%),1fr)); gap: var(--card-gap); }
+.release-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 0; border: 0;
+  background: transparent; text-align: left; }
+.release-cover-wrap { position: relative; display: block; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden;
+  box-shadow: var(--edge-line), var(--edge-contact), var(--edge-diffuse), var(--edge-top-hl); }
+.release-cover { display: block; width: 100%; height: 100%; }
+.release-cover .cover-art, .release-cover img { width: 100%; height: 100%; object-fit: cover;
+  transition: transform .5s cubic-bezier(.2,.8,.25,1); }
+.release-card:hover .release-cover .cover-art, .release-card:hover .release-cover img { transform: scale(1.06); }
+.release-rank { position: absolute; z-index: 2; top: 11px; left: 12px; font-size: 18px; font-weight: 900; font-style: italic;
+  color: #fff; line-height: 1; text-shadow: 0 2px 10px rgba(0,0,0,.6); font-variant-numeric: tabular-nums; }
+.release-cover-wrap .platform-tag { position: absolute; z-index: 2; top: 11px; right: 11px; }
+.release-play { position: absolute; right: 11px; bottom: 11px; z-index: 2; width: 38px; height: 38px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; padding-left: 2px; font-size: 13px;
+  background: var(--red); color: var(--on-accent); box-shadow: 0 6px 16px rgba(0,0,0,.38);
+  opacity: 0; transform: translateY(6px) scale(.9); transition: opacity .22s, transform .22s; }
+.release-card:hover .release-play { opacity: 1; transform: none; }
+.release-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0 2px; }
+.release-title { font-size: 13px; font-weight: 700; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.release-artist { font-size: 11px; color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 专辑墙 */
+.album-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(176px,100%),1fr)); gap: 24px; }
+.album-wall-item { min-width: 0; text-align: left; transition: transform .15s; }
+.album-wall-item:hover { transform: translateY(-2px); }
+.album-wall-cover { aspect-ratio: 1; box-shadow: var(--shadow); }
+.album-wall-name { font-size: 12px; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 专辑详情 */
+/* 返回按钮：胶囊样式，SVG 箭头 + 文字居中，固定 34px 高 */
+.album-back { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 15px 0 12px;
+  margin-bottom: 18px; border: 1px solid var(--border); border-radius: 999px; background: var(--card);
+  font-size: 13px; color: var(--text-soft); box-shadow: var(--shadow); transition: color .15s, border-color .15s, background .15s; }
+.album-back:hover { color: var(--red); border-color: var(--accent-border); background: var(--accent-soft); }
+.album-back svg { width: 16px; height: 16px; flex-shrink: 0; }
+/* ================= 沉浸式详情 Hero（专辑 / 在线歌单 / 歌手共用） =================
+   借鉴 Spotify「封面取色渐变 Header」+ Apple Music「编辑感大封面 + pill 按钮」：
+   封面放大虚化作铺底，叠加主题派生遮罩（--banner-tint-*，四主题各自适配）保证白字可读；
+   前景是大封面 + 分层信息 + 圆形播放键，与发现页 Banner 同款 16px 圆角与立体边缘。 */
+.detail-hero { position: relative; isolation: isolate; overflow: hidden; border-radius: 16px;
+  margin-bottom: 22px; min-height: 262px; box-shadow: var(--edge-line), var(--edge-contact), var(--edge-diffuse); }
+.detail-hero-bg { position: absolute; z-index: 0; inset: -60px;
+  background-image: var(--hero-cover); background-size: cover; background-position: center;
+  filter: blur(58px) saturate(1.6) brightness(var(--banner-cover-bright, .82));
+  transform: scale(1.12); transition: background-image .4s; }
+.detail-hero-veil { position: absolute; z-index: 1; inset: 0;
+  background: linear-gradient(100deg, var(--banner-tint-a) 0%, var(--banner-tint-b) 100%); }
+/* 封面在 inner 内垂直居中，上下留白自动相等；左右 padding 取相同视觉宽度，使封面到卡片四边距离一致 */
+.detail-hero-inner { position: relative; z-index: 2; display: flex; align-items: center; gap: 30px;
+  padding: 30px 40px; min-height: 262px; color: #fff; }
+.detail-hero-cover { width: 190px; flex: 0 0 190px; aspect-ratio: 1; border-radius: 14px; overflow: hidden;
+  box-shadow: 0 18px 42px rgba(0,0,0,.42), 0 0 0 1px rgba(255,255,255,.16); }
+.detail-hero-cover .cover-art, .detail-hero-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.detail-hero-info { display: flex; flex-direction: column; align-items: flex-start; gap: 9px;
+  min-width: 0; flex: 1; padding-bottom: 4px; }
+.detail-kind { display: inline-flex; align-items: center; height: 22px; padding: 0 11px; border-radius: 999px;
+  background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(8px);
+  font-size: 10px; font-weight: 700; letter-spacing: 1.1px; color: #fff; }
+.detail-hero-info h1 { font-size: 38px; font-weight: 800; line-height: 1.16; letter-spacing: .3px;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-shadow: 0 3px 16px rgba(0,0,0,.32); }
+.detail-hero-meta { font-size: 13px; color: rgba(255,255,255,.82); max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail-desc { font-size: 12px; line-height: 1.65; color: rgba(255,255,255,.76); max-width: 660px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.detail-actions { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.detail-play { width: 54px; height: 54px; flex: 0 0 54px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--red); color: var(--on-accent); box-shadow: 0 10px 26px rgba(0,0,0,.34);
+  transition: transform .18s cubic-bezier(.2,.8,.25,1), box-shadow .18s; }
+.detail-play svg { width: 24px; height: 24px; margin-left: 2px; }
+.detail-play:hover { transform: scale(1.08); box-shadow: 0 14px 32px rgba(0,0,0,.44); }
+.detail-play:active { transform: scale(.97); }
+/* Hero 内次级操作（收藏 / 下载）：半透明白玻璃 pill，与深色铺底形成对比 */
+.detail-actions .detail-ghost-btn, .detail-actions .dl-action { display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 42px; padding: 0 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.34); backdrop-filter: blur(8px);
+  color: #fff; transition: background .16s, transform .16s, box-shadow .16s; }
+.detail-actions .detail-ghost-btn svg, .detail-actions .dl-action .dl-icon { width: 17px; height: 17px; }
+.detail-actions .dl-action .dl-btn { flex-direction: row; gap: 7px; color: inherit; }
+.detail-actions .detail-ghost-btn:hover, .detail-actions .dl-action:hover:not(:disabled) {
+  background: rgba(255,255,255,.28); transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0,0,0,.22); }
+.detail-actions .dl-action:has(.dl-btn:disabled) { opacity: .62; cursor: not-allowed; }
+/* 在线歌单红心：收藏后实心点亮（白底红心 + 淡红描边），与未收藏的玻璃态明确区分 */
+.detail-actions .detail-collect-btn.collected { background: rgba(255,255,255,.92); border-color: rgba(255,255,255,.95); color: var(--red); }
+.detail-actions .detail-collect-btn.collected:hover { background: #fff; }
+.detail-actions .detail-collect-btn.collected svg { filter: drop-shadow(0 1px 3px rgba(236,65,65,.35)); }
+
+/* 歌手 Hero：外层 .detail-hero-cover 已是 190×190 正方形，这里只把容器裁成圆形，
+   内层头像 100% 撑满（保持 1:1，不再出现宽 190 / 高 64 的扁椭圆）。 */
+.detail-avatar-cover { border-radius: 50%; }
+.detail-avatar-inner.artist-avatar.large { width: 100%; height: 100%; border-radius: 50%; font-size: 62px; }
+/* 歌手 Hero 三按钮：同一 pill 语言，靠填充层级区分功能——播放实心主操作、
+   探索玻璃次级操作、简介描边展开操作；展开态用白底高亮与箭头翻转反馈。 */
+.artist-hero-actions { flex-wrap: wrap; gap: 10px; }
+.artist-hero-actions .artist-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; padding: 0 18px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap;
+  color: #fff; transition: background .18s, border-color .18s, transform .18s, box-shadow .18s; }
+.artist-hero-actions .artist-action svg { width: 17px; height: 17px; flex: 0 0 17px; }
+.artist-hero-actions .artist-action--play { background: var(--red); color: var(--on-accent);
+  box-shadow: 0 10px 26px rgba(0,0,0,.34); }
+.artist-hero-actions .artist-action--play svg { width: 16px; height: 16px; margin-left: 1px; }
+.artist-hero-actions .artist-action--play:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(0,0,0,.44); }
+.artist-hero-actions .artist-action--explore { background: rgba(255,255,255,.16);
+  border: 1px solid rgba(255,255,255,.34); backdrop-filter: blur(8px); }
+.artist-hero-actions .artist-action--explore .artist-action-arrow { font-size: 18px; line-height: 1; opacity: .82; margin-left: 1px; }
+.artist-hero-actions .artist-action--bio { background: rgba(255,255,255,.07); border: 1px dashed rgba(255,255,255,.42);
+  backdrop-filter: blur(8px); }
+.artist-hero-actions .artist-action--bio .artist-action-chevron { width: 13px; height: 13px; flex-basis: 13px;
+  transition: transform .2s; opacity: .85; }
+.artist-hero-actions .artist-action--bio .artist-action-chevron.is-up { transform: rotate(180deg); }
+.artist-hero-actions .artist-action--bio:hover, .artist-hero-actions .artist-action--bio.is-active {
+  background: rgba(255,255,255,.24); border-color: rgba(255,255,255,.6); border-style: solid; }
+.artist-hero-actions .artist-action--explore:hover { background: rgba(255,255,255,.28); transform: translateY(-1px); }
+/* 歌手简介书卷：CSS Grid 0fr→1fr 真自适应高度动画（无需 JS 测高 / max-height 猜值）。
+   展开用 M3 emphasized-decelerate，收起用加速曲线；prefers-reduced-motion 时禁用过渡。
+   卷轴上下轴头 + 纸面取色，保证四主题自适应，不硬编码主题色。 */
+.artist-bio-scroll { display: grid; grid-template-rows: 0fr;
+  transition: grid-template-rows 220ms cubic-bezier(.3, 0, 1, 1); }
+.artist-bio-scroll.is-open { grid-template-rows: 1fr;
+  transition: grid-template-rows 320ms cubic-bezier(.05, .7, .1, 1); }
+.artist-bio-scroll-motion { min-height: 0; overflow: hidden; }
+/* 上下留白与其它详情模块统一为 30px：上方 = Hero 22px + 纸卷 8px；下方 = 纸卷 30px 直达歌曲卡，
+   避免简介展开后下沿紧贴歌曲卡上沿（纸卷 margin 位于 overflow:hidden 的折叠容器内，收起时不占位）。 */
+.artist-bio-paper { position: relative; margin: 8px 2px 30px; border: 1px solid var(--border); border-radius: 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, var(--red) 8%), var(--card));
+  box-shadow: var(--shadow); opacity: 0; transform: translateY(-6px);
+  transition: opacity 220ms cubic-bezier(.3, 0, 1, 1), transform 220ms cubic-bezier(.3, 0, 1, 1); }
+.artist-bio-scroll.is-open .artist-bio-paper { opacity: 1; transform: none;
+  transition: opacity 320ms cubic-bezier(.05, .7, .1, 1), transform 320ms cubic-bezier(.05, .7, .1, 1); }
+.artist-bio-paper::before, .artist-bio-paper::after { content: ''; position: absolute; left: 12px; right: 12px; height: 8px;
+  border-radius: 999px; border: 1px solid var(--border);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 78%, var(--text) 22%), var(--card));
+  box-shadow: 0 3px 8px rgba(0,0,0,.12); }
+.artist-bio-paper::before { top: -5px; }
+.artist-bio-paper::after { bottom: -5px; }
+.artist-bio-paper-inner { padding: 28px 32px 24px; }
+.artist-bio-text { margin-top: 14px; padding-left: 16px; border-left: 2px solid var(--red);
+  font-size: 14px; line-height: 1.9; color: var(--text); white-space: pre-wrap; }
+.artist-bio-collapse { display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; height: 32px; padding: 0 14px;
+  border-radius: var(--control-radius); font-size: 12px; font-weight: 600; color: var(--red); background: var(--hover);
+  transition: background .16s, transform .16s; }
+.artist-bio-collapse svg { width: 15px; height: 15px; }
+.artist-bio-collapse:hover { background: var(--accent-soft); transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) {
+  .artist-bio-scroll, .artist-bio-scroll.is-open, .artist-bio-paper, .artist-bio-scroll.is-open .artist-bio-paper,
+  .artist-action-chevron { transition: none !important; }
+}
+
+/* ================= 专辑杂志式版面（album-editorial） =================
+   借鉴 Apple Music editorial-first「巨型定调字 + 封面主导」与 Spotify hero 96px/900 字重：
+   巨型标题作为视觉锚点叠在封面左后方，封面放大靠右、取色光晕溢出，底部独立信息操作条分层，
+   彻底打破「小封面 + 文字横排」的呆板上下结构。四主题沿用 --banner-tint-* 遮罩保证白字可读。 */
+.album-editorial { position: relative; isolation: isolate; overflow: hidden; border-radius: 20px;
+  margin-bottom: 22px; box-shadow: var(--edge-line), var(--edge-contact), var(--edge-diffuse); }
+.ae-bg { position: absolute; z-index: 0; inset: -70px; background-image: var(--hero-cover);
+  background-size: cover; background-position: center; filter: blur(66px) saturate(1.7) brightness(var(--banner-cover-bright, .82));
+  transform: scale(1.14); }
+.ae-veil { position: absolute; z-index: 1; inset: 0;
+  background: linear-gradient(105deg, var(--banner-tint-a) 0%, var(--banner-tint-b) 62%, var(--banner-tint-a) 100%); }
+.ae-inner { position: relative; z-index: 2; padding: 30px 38px 26px; color: #fff; }
+
+/* 顶部 kicker：类型 + 曲目数 + 来源，大写宽字距标签感（Spotify 按钮声线） */
+.ae-kicker { display: flex; align-items: center; gap: 12px; font-size: 11px; font-weight: 700;
+  letter-spacing: 2px; color: rgba(255,255,255,.72); }
+.ae-kind { padding: 5px 12px; border: 1px solid rgba(255,255,255,.42); border-radius: 999px;
+  background: rgba(255,255,255,.14); backdrop-filter: blur(8px); color: #fff; letter-spacing: 2.4px; }
+.ae-rule { width: 26px; height: 1px; background: rgba(255,255,255,.4); }
+.ae-source { opacity: .62; }
+
+/* 舞台：巨型标题在左（z1），封面在右（z2）并叠压到标题尾字，形成杂志纵深 */
+.ae-stage { position: relative; display: flex; align-items: center; min-height: 224px; margin: 6px 0 4px; }
+.ae-type { position: relative; z-index: 1; flex: 1; min-width: 0; padding-right: 40px; }
+.ae-title { font-size: clamp(40px, 6.6vw, 92px); font-weight: 900; line-height: .98;
+  letter-spacing: -2.5px; overflow-wrap: anywhere; text-shadow: 0 6px 30px rgba(0,0,0,.34);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ae-artist { margin-top: 14px; }
+.ae-artist-link { font-size: 17px; font-weight: 700; color: #fff;
+  border-bottom: 2px solid rgba(255,255,255,.5); padding-bottom: 2px; }
+.ae-artist-link:hover { border-bottom-color: #fff; }
+.ae-cover-wrap { position: relative; z-index: 2; flex: 0 0 auto; width: clamp(168px, 20vw, 232px); aspect-ratio: 1; margin-left: -28px; }
+.ae-cover-glow { position: absolute; z-index: -1; inset: -14%; background-image: var(--hero-cover);
+  background-size: cover; background-position: center; filter: blur(26px) saturate(1.8); border-radius: 50%; opacity: .55; }
+.ae-cover { position: relative; width: 100%; height: 100%; border-radius: 14px; overflow: hidden;
+  box-shadow: 0 24px 54px rgba(0,0,0,.52), 0 0 0 1px rgba(255,255,255,.24); transform: rotate(2.5deg); }
+.ae-cover .cover-art, .ae-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* 底部信息操作条：细分隔线分层，与主 CTA 分离，避免全挤在标题旁 */
+.ae-footbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+  padding-top: 20px; border-top: 1px solid rgba(255,255,255,.2); }
+.ae-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ae-play { display: inline-flex; align-items: center; gap: 11px; height: 48px; padding: 0 22px 0 7px;
+  border-radius: 999px; background: #fff; color: var(--red); font-size: 14px; font-weight: 800;
+  box-shadow: 0 10px 26px rgba(0,0,0,.3); transition: transform .18s cubic-bezier(.2,.8,.25,1), box-shadow .18s; }
+.ae-play:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 14px 32px rgba(0,0,0,.4); }
+.ae-play:active { transform: scale(.98); }
+.ae-play-icon { width: 34px; height: 34px; border-radius: 50%; background: var(--red); color: var(--on-accent);
+  display: inline-flex; align-items: center; justify-content: center; }
+.ae-play-icon svg { width: 17px; height: 17px; margin-left: 1px; }
+/* 专辑页下载按钮：白玻璃 pill，与主 CTA 区分层级 */
+.ae-actions .dl-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 48px; padding: 0 22px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.38); backdrop-filter: blur(8px); color: #fff;
+  transition: background .16s, transform .16s; }
+.ae-actions .dl-action .dl-btn { flex-direction: row; gap: 8px; color: inherit; }
+.ae-actions .dl-action .dl-icon { width: 17px; height: 17px; }
+.ae-actions .dl-action:hover:not(:disabled) { background: rgba(255,255,255,.3); transform: translateY(-2px); }
+.ae-actions .dl-action:has(.dl-btn:disabled) { opacity: .62; cursor: not-allowed; }
+.ae-progress { font-size: 12px; color: rgba(255,255,255,.86); max-width: 300px; }
+.ae-footmeta { font-size: 13px; color: rgba(255,255,255,.78); text-align: right; }

@@ -1,0 +1,80 @@
+/* CF Music 全站 · iOS 26/27 Liquid Glass 质感层
+   调研：liquidglassdesign.com / css-tricks「Getting Clarity on Apple's Liquid Glass」/
+   bepyan.me「Building an iOS Liquid Glass Button」/ meniscus.site「What is liquid glass」。
+   核心（约 80% 观感、全浏览器可渲染）：轻模糊 + 高饱和 + 不对称镜面边（左上亮/右下暗的 inset 高光）
+   + 胶囊/连续圆角 + 外阴影。真折射需 SVG feDisplacementMap 且仅 Chromium 支持 backdrop-filter:url()，
+   Web 端普遍以「边缘高光 + 厚度感」近似，故不引入重依赖。
+
+   分层原则（Apple HIG）：玻璃只用于「控件/导航/浮层」这一层，内容（封面、歌词、歌曲文字）保持清晰；
+   不在玻璃上再套玻璃（避免双高光浑浊）、不做全周等亮描边、不过度染色。
+   项目已有：侧栏玻璃态(layout.css) + 全站按钮玻璃层(app.css 末尾) + 全站统一设计语言层(dawn-ui.css)。
+   本层在这些基础上补齐「卡片/面板/搜索框/抽屉/浮层」等主要容器的玻璃质感，并强化按钮 iOS27 镜面边。
+
+   令牌来自 theme.css（7 主题已各自定义）：--glass-bg / --glass-border / --glass-blur /
+   --glass-btn-blur / --glass-btn-shadow / --glass-rim（iOS27 不对称镜面）/ --edge-diffuse。 */
+
+/* ---------- 1. Chrome 容器：卡片 / 面板 / 区块 玻璃化 ----------
+   只把「承载控件与元信息的表面」玻璃化；封面图、歌词正文、歌曲行文字不动。 */
+.section-expand, .detail-song-card, .detail-panel, .catalog-block,
+.pl-track-card, .pl-card, .album-card, .artist-card,
+.admin-panel, .admin-card, .comment-drawer, .queue-drawer,
+.fp-style-panel, .lyric-search-panel, .fp-fav-menu {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-rim), var(--edge-diffuse);
+}
+
+/* ---------- 2. 输入 / 搜索框：轻玻璃凹槽 ---------- */
+.search-input-wrap, .lib-search, .ls-row input,
+.fp-fav-new input {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-btn-blur)) saturate(150%);
+  backdrop-filter: blur(var(--glass-btn-blur)) saturate(150%);
+  box-shadow: var(--glass-rim);
+}
+
+/* ---------- 3. 播放条主体（iOS27 通栏玻璃） ---------- */
+.player-bar {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  border-top-color: var(--glass-border);
+  box-shadow: var(--glass-rim), var(--edge-diffuse);
+}
+
+/* ---------- 4. 控件按钮补 iOS27 镜面边 ----------
+   已有 app.css 按钮玻璃层铺了 bg/border/shadow；这里只把阴影升级为不对称镜面 rim，
+   不改变 hover/active（其特异性更高，照常生效）。 */
+.player-bar .player-like, .player-bar .bar-icon, .player-bar .ctrl:not(.play),
+.player-bar .pr-form .form-switch, .player-bar .dl-bar .dl-btn,
+.discover-tab, .lib-tab, .admin-tab, .admin-mini-btn,
+.admin-icon-btn, .admin-glass-btn, .fp-dock-btn, .search-back, .tabs button {
+  box-shadow: var(--glass-rim), var(--edge-diffuse);
+}
+/* 播放主键：保留主题色实心的 prominent glass，仅加镜面 rim 与品牌弥散影 */
+.player-bar .ctrl.play, .fp-play-btn {
+  box-shadow: var(--glass-rim), 0 6px 18px rgba(var(--accent-rgb),.32);
+}
+
+/* 全屏沉浸式（5 套舞台样式）的浮层本就是深色玻璃，勿被通用浅色层覆盖。 */
+.full-player .fp-style-panel, .full-player .lyric-search-panel, .full-player .fp-fav-menu {
+  background: rgba(18,18,26,.9);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  border-color: rgba(255,255,255,.16);
+}
+.full-player.fp-style-ink .fp-style-panel, .full-player.fp-style-ink .lyric-search-panel {
+  background: rgba(255,255,255,.82); border-color: rgba(0,0,0,.12);
+}
+
+/* ---------- 6. 无障碍：系统关闭透明时回退实心，保证对比度 ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  .detail-song-card, .detail-panel, .catalog-block, .pl-track-card, .pl-card,
+  .album-card, .artist-card, .admin-panel, .admin-card, .comment-drawer, .queue-drawer,
+  .fp-style-panel, .lyric-search-panel, .fp-fav-menu,
+  .search-input-wrap, .lib-search, .ls-row input, .player-bar {
+    background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+}

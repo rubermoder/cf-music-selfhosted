@@ -1,0 +1,314 @@
+/* {desc} — 从 app.css 拆分，层叠顺序由 app.css 的 @import 顺序保证（勿调整引入顺序）。 */
+/* CF Music - 汽水风格排版（浅色主题，颜色集中在变量区便于日后切换主题） */
+:root {
+  --red: #ec4141;
+  --red-dark: #d93838;
+  --accent: #1db954;          /* 汽水强调色（VIP/音源角标） */
+  --bg: #f5f5f7;
+  --card: #ffffff;
+  --text: #333333;
+  --text-sub: #999999;
+  --text-soft: #666666;
+  --border: #ececec;
+  --hover: #f7f7f8;
+  --radius: 12px;                 /* 内容卡片圆角 */
+  --control-radius: 10px;         /* 所有按钮/ chips / 输入框统一圆角 */
+  --control-h: 32px;              /* 所有次级按钮与 chip 统一触发高度 */
+  --hero-ctrl-h: 44px;            /* Hero 搜索栏：下拉/输入框/搜索按钮统一高度，三者严格等高 */
+  --action-h: 40px;               /* 页面级主操作按钮（登录/播放全部/空态等）统一高度 */
+  --tag-radius: 6px;              /* 版本/来源/角标等小标签统一圆角 */
+  --shadow: 0 2px 16px rgba(0,0,0,0.04);
+  --sidebar-w: 248px;             /* 侧栏宽度；加宽以容纳侧边小播放器与滚动歌词，播放条从侧栏右侧开始 */
+  /* 音质等级色调：音质浮层左侧色条，从低到高 灰→橙→青→紫粉 */
+  --tone-standard: #c9c9d0;
+  --tone-high: #f59e0b;
+  --tone-lossless: #22b8bd;
+  --tone-master: #9b6cf6;
+  /* ---- 主题语义变量：四套主题只覆盖这些，布局尺寸变量一律不动 ---- */
+  --accent-rgb: 236,65,65;        /* 主色 RGB，供 rgba() 派生阴影/描边 */
+  --on-accent: #fff;              /* 主色按钮/彩色底上的文字与图标 */
+  --surface: #ffffff;             /* 浮层、次级按钮白底 */
+  --surface-grad: linear-gradient(160deg, #fff 0%, #fdfdfe 100%);
+  --surface-grad-warm: linear-gradient(160deg, #fff, #fff7f7);
+  --accent-soft: #fdf0f0;         /* 主色淡背景（命中/选中/hover） */
+  --accent-soft-grad: linear-gradient(160deg, #fff5f5, #ffecec);
+  --accent-border: #f0b8b8;
+  --sidebar-grad: linear-gradient(180deg, #fff7f7 0%, #fdf3f3 30%, #fdf7f7 58%, #fffbfb 82%, var(--card) 100%);
+  --hero-grad: linear-gradient(120deg,#fff5f4 0%,#fdecec 42%,#f6f0ff 100%);
+  --detail-grad: linear-gradient(120deg, #fff2f2 0%, #faf7ff 55%, #f6f7fb 100%);
+  --cover-grad-a: linear-gradient(135deg,#ffd9d9,#f5a3a3);
+  --cover-grad-b: linear-gradient(135deg,#ffe8c9,#f6bc7a);
+  --cover-grad-c: linear-gradient(135deg,#ffd2a8,#ff9b62);
+  --cover-grad-d: linear-gradient(135deg,#ffb6b6,#ec4141);
+  --cover-grad-blue: linear-gradient(135deg,#dbe8ff,#9dbcf5);
+  --cover-grad-neutral: linear-gradient(135deg,#f0f0f2,#e0e0e4);
+  --accent-green-soft: #eaf8f0;   /* 音源角标绿（固定语义色，随主题微调） */
+  --accent-green-border: #cdeeda;
+  /* 主题切换器自身的色卡 */
+  /* 卡片立体边缘：细描边定边界 + 双层复合阴影（贴地硬影 + 弥散软影）+ 顶光高光。
+     来源：elevation-and-depth / shadow-borders（开源设计系统通行做法）。四主题各自覆盖。 */
+  --edge-line: 0 0 0 1px rgba(15,23,42,.05);        /* 伪描边：不占布局，清晰定义边界 */
+  --edge-contact: 0 1px 2px rgba(15,23,42,.06);      /* 贴地硬影：锚定，不发虚 */
+  --edge-diffuse: 0 8px 20px -8px rgba(15,23,42,.16);/* 弥散软影：营造悬浮海拔 */
+  --edge-top-hl: inset 0 1px 0 rgba(255,255,255,.85);/* 顶光内高光：物理立体感 */
+  --card-lift-grad: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 42%); /* 2~5% 顶光渐变 */
+  /* Banner 主题色遮罩：从主题主色派生（不硬编码纯黑），让横幅自动与当前主题同色系。
+     来源：pattern-craft「用 CSS 变量让背景跟随主题」/ mcp-ts-core「accent-tinted 表面」。
+     --banner-tint-a/b 为遮罩渐变两端，--banner-cover-bright 控制封面铺底亮度，四主题各自覆盖。 */
+  --banner-tint-a: rgba(120,32,40,.90);   /* 初雪红：深红，白字可读且与 hero 粉调呼应 */
+  --banner-tint-b: rgba(150,58,86,.78);
+  --banner-cover-bright: .82;
+  /* ---- 玻璃浮层：侧栏导航命中 / 播放卡 / 用户卡共用的毛玻璃语言（Liquid Glass 简化版）----
+     来源：docs/设计调研-侧栏玻璃态沉浸改造.md。glass-bg 半透明底 + glass-border 亮描边 +
+     backdrop-filter 模糊（见 layout.css）；深浅主题各自覆盖 bg/border，7 套主题不改组件。 */
+  --glass-bg: rgba(255,255,255,.60);
+  --glass-bg-strong: rgba(255,255,255,.82);
+  --glass-border: rgba(255,255,255,.92);
+  --glass-blur: 18px;
+  /* 全站次级按钮统一玻璃质感：按钮级 blur 比卡片轻，阴影沿用主题顶光+弥散影 */
+  --glass-btn-blur: 10px;
+  --glass-btn-shadow: var(--edge-top-hl), var(--edge-diffuse);
+  /* iOS 26/27 液态玻璃：不对称镜面边（左上亮、右下暗）+ 底部厚度感，叠在玻璃表面。
+     浅色主题用白高光/黑厚度，深色主题在其 [data-theme] 段覆盖。 */
+  --glass-rim: inset 1px 1px 1px rgba(255,255,255,.85), inset -1px -1px 1px rgba(255,255,255,.4),
+    inset 0 -7px 12px -8px rgba(15,23,42,.14), inset 0 0 14px -5px rgba(255,255,255,.7);
+  --cover-glow-op: .34;               /* 封面氛围光强度，深色主题略高 */
+  --aurora-op: .5;                    /* 侧栏主题色流光透明度，深色主题更高更明显 */
+}
+
+/* ================= 主题：曜金黑（GitHub Primer 暗色层级 + Gruvbox 金） ================= */
+[data-theme="midnight"] {
+  --red: #d29922; --red-dark: #b8860b; --accent: #3fb950; --accent-rgb: 210,153,34;
+  --bg: #0d1117; --card: #161b22; --text: #e6edf3; --text-sub: #8b949e; --text-soft: #c9d1d9;
+  --border: #30363d; --hover: #21262d; --shadow: 0 2px 16px rgba(0,0,0,.5);
+  --surface: #21262d;
+  --surface-grad: linear-gradient(160deg, #21262d 0%, #1c2128 100%);
+  --surface-grad-warm: linear-gradient(160deg, #21262d, #262a20);
+  --accent-soft: rgba(210,153,34,.16);
+  --accent-soft-grad: linear-gradient(160deg, rgba(210,153,34,.14), rgba(210,153,34,.06));
+  --accent-border: rgba(210,153,34,.42);
+  --sidebar-grad: linear-gradient(180deg, #161b22 0%, #14181f 40%, #11151b 100%);
+  --hero-grad: linear-gradient(120deg, #1c2128 0%, #231f16 45%, #161b22 100%);
+  --detail-grad: linear-gradient(120deg, #1c2128 0%, #232018 55%, #161b22 100%);
+  --cover-grad-a: linear-gradient(135deg,#5c4a24,#9c7b32);
+  --cover-grad-b: linear-gradient(135deg,#6b5320,#b8912e);
+  --cover-grad-c: linear-gradient(135deg,#7a5c1c,#c99a2e);
+  --cover-grad-d: linear-gradient(135deg,#8a6b21,#d29922);
+  --cover-grad-blue: linear-gradient(135deg,#1f3a5f,#5e81ac);
+  --cover-grad-neutral: linear-gradient(135deg,#21262d,#30363d);
+  --accent-green-soft: rgba(63,185,80,.16); --accent-green-border: rgba(63,185,80,.35);
+  --tone-standard: #484f58; --tone-high: #d29922; --tone-lossless: #56b6c2; --tone-master: #bc8cff;
+  --edge-line: 0 0 0 1px rgba(255,255,255,.04);
+  --edge-contact: 0 1px 2px rgba(0,0,0,.5);
+  --edge-diffuse: 0 10px 24px -8px rgba(0,0,0,.7);
+  --edge-top-hl: inset 0 1px 0 rgba(255,255,255,.07);
+  --card-lift-grad: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0) 42%);
+  --banner-tint-a: rgba(12,14,19,.92);    /* 曜金黑：炭黑带金，融入暗色层级 */
+  --banner-tint-b: rgba(60,45,18,.80);
+  --banner-cover-bright: .64;
+  --glass-bg: rgba(33,38,46,.58);
+  --glass-bg-strong: rgba(22,27,34,.72);
+  --glass-border: rgba(255,255,255,.07);
+  --glass-rim: inset 1px 1px 1px rgba(255,255,255,.14), inset -1px -1px 1px rgba(0,0,0,.4),
+    inset 0 -8px 14px -8px rgba(0,0,0,.6), inset 0 0 16px -6px rgba(255,255,255,.08);
+  --cover-glow-op: .42;
+  --aurora-op: .85;
+}
+
+/* ================= 主题：晴空蓝（Nord Frost + Snow Storm） ================= */
+[data-theme="sky"] {
+  --red: #5e81ac; --red-dark: #4c6f9a; --accent: #5e81ac; --accent-rgb: 94,129,172;
+  --bg: #eceff4; --card: #ffffff; --text: #2e3440; --text-sub: #7b8899; --text-soft: #4c566a;
+  --border: #d8dee9; --hover: #e5e9f0; --shadow: 0 2px 16px rgba(46,52,64,.07);
+  --surface: #ffffff;
+  --surface-grad: linear-gradient(160deg, #ffffff 0%, #eceff4 100%);
+  --surface-grad-warm: linear-gradient(160deg, #ffffff, #e5e9f0);
+  --accent-soft: #e5edf7;
+  --accent-soft-grad: linear-gradient(160deg, #e8f0fa, #dce8f5);
+  --accent-border: #b9cce3;
+  --sidebar-grad: linear-gradient(180deg, #e5e9f0 0%, #eceff4 45%, #f7f9fc 100%);
+  --hero-grad: linear-gradient(120deg, #e8f0fa 0%, #d8e6f5 45%, #eceff4 100%);
+  --detail-grad: linear-gradient(120deg, #e8f0fa 0%, #e2ebf7 55%, #eceff4 100%);
+  --cover-grad-a: linear-gradient(135deg,#c5d6ec,#81a1c1);
+  --cover-grad-b: linear-gradient(135deg,#d0dced,#88c0d0);
+  --cover-grad-c: linear-gradient(135deg,#b8cbe6,#5e81ac);
+  --cover-grad-d: linear-gradient(135deg,#a9c3e0,#5e81ac);
+  --cover-grad-blue: linear-gradient(135deg,#d0dced,#5e81ac);
+  --cover-grad-neutral: linear-gradient(135deg,#e5e9f0,#d8dee9);
+  --accent-green-soft: #e1f0e8; --accent-green-border: #bcdcc9;
+  --tone-standard: #b8c0cc; --tone-high: #d08770; --tone-lossless: #88c0d0; --tone-master: #b48ead;
+  --edge-line: 0 0 0 1px rgba(46,52,64,.06);
+  --edge-contact: 0 1px 2px rgba(46,52,64,.08);
+  --edge-diffuse: 0 8px 20px -8px rgba(46,52,64,.2);
+  --edge-top-hl: inset 0 1px 0 rgba(255,255,255,.95);
+  --card-lift-grad: linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0) 42%);
+  --banner-tint-a: rgba(46,65,96,.90);    /* 晴空蓝：Nord Polar Night 蓝，白字可读 */
+  --banner-tint-b: rgba(94,129,172,.76);
+  --banner-cover-bright: .82;
+}
+
+/* ================= 主题：薄荷绿（Catppuccin Latte green） ================= */
+[data-theme="mint"] {
+  --red: #40a02b; --red-dark: #328020; --accent: #40a02b; --accent-rgb: 64,160,43;
+  --bg: #eff1f5; --card: #ffffff; --text: #4c4f69; --text-sub: #8c8fa1; --text-soft: #5c5f77;
+  --border: #dce0e8; --hover: #e6e9ef; --shadow: 0 2px 16px rgba(76,79,105,.07);
+  --surface: #ffffff;
+  --surface-grad: linear-gradient(160deg, #ffffff 0%, #eff1f5 100%);
+  --surface-grad-warm: linear-gradient(160deg, #ffffff, #e6f2e8);
+  --accent-soft: #e3f1e0;
+  --accent-soft-grad: linear-gradient(160deg, #e8f5e4, #dcefd8);
+  --accent-border: #b4d9ac;
+  --sidebar-grad: linear-gradient(180deg, #e6f2e8 0%, #eff1f5 45%, #f7f9f7 100%);
+  --hero-grad: linear-gradient(120deg, #e8f5e4 0%, #dcefd8 45%, #eff1f5 100%);
+  --detail-grad: linear-gradient(120deg, #e8f5e4 0%, #e4f0e6 55%, #eff1f5 100%);
+  --cover-grad-a: linear-gradient(135deg,#cfe8c9,#8ec47a);
+  --cover-grad-b: linear-gradient(135deg,#d9ecd2,#a6d189);
+  --cover-grad-c: linear-gradient(135deg,#c4e0bb,#75b45e);
+  --cover-grad-d: linear-gradient(135deg,#b8dcae,#40a02b);
+  --cover-grad-blue: linear-gradient(135deg,#d0e8dd,#6aa59a);
+  --cover-grad-neutral: linear-gradient(135deg,#e6e9ef,#dce0e8);
+  --accent-green-soft: #e3f1e0; --accent-green-border: #b4d9ac;
+  --tone-standard: #acb0be; --tone-high: #df8e1d; --tone-lossless: #179299; --tone-master: #8839ef;
+  --edge-line: 0 0 0 1px rgba(76,79,105,.06);
+  --edge-contact: 0 1px 2px rgba(76,79,105,.08);
+  --edge-diffuse: 0 8px 20px -8px rgba(76,79,105,.2);
+  --edge-top-hl: inset 0 1px 0 rgba(255,255,255,.95);
+  --card-lift-grad: linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0) 42%);
+  --banner-tint-a: rgba(30,86,44,.90);    /* 薄荷绿：Catppuccin 深绿，白字可读 */
+  --banner-tint-b: rgba(64,160,43,.74);
+  --banner-cover-bright: .82;
+}
+
+/* ================= 主题：紫罗兰（Catppuccin Latte 紫主色 + Mocha Mauve） =================
+   来源：Catppuccin 官方调色板 —— Latte 紫 #8839ef（浅色 accent）、base #eff1f5 / text #4c4f69；
+   Mocha Mauve #cba6f7 / Lavender #b4befe / Pink #f5c2e7（封面渐变与音质色）。
+   浅色主题，柔雾薰衣草氛围，与晴空蓝/薄荷绿同属浅色系但色相区分明显。 */
+[data-theme="violet"] {
+  --red: #8839ef; --red-dark: #7030c8; --accent: #8839ef; --accent-rgb: 136,57,239;
+  --bg: #f3f0f8; --card: #ffffff; --text: #4c4f69; --text-sub: #8c8fa1; --text-soft: #5c5f77;
+  --border: #e2dcec; --hover: #ece7f4; --shadow: 0 2px 16px rgba(76,79,105,.07);
+  --surface: #ffffff;
+  --surface-grad: linear-gradient(160deg, #ffffff 0%, #f3f0f8 100%);
+  --surface-grad-warm: linear-gradient(160deg, #ffffff, #f6effb);
+  --accent-soft: #ece3fb;
+  --accent-soft-grad: linear-gradient(160deg, #f2eafd, #e7dbfa);
+  --accent-border: #ccb2ef;
+  --sidebar-grad: linear-gradient(180deg, #f2ecfa 0%, #f3f0f8 45%, #faf8fd 100%);
+  --hero-grad: linear-gradient(120deg, #f0e8fb 0%, #e8dcf8 45%, #f3f0f8 100%);
+  --detail-grad: linear-gradient(120deg, #f2eafb 0%, #ece5f8 55%, #f3f0f8 100%);
+  --cover-grad-a: linear-gradient(135deg,#ded0f5,#b4a1e6);
+  --cover-grad-b: linear-gradient(135deg,#f0d9f5,#cba6f7);
+  --cover-grad-c: linear-gradient(135deg,#d5c6f0,#9d7de0);
+  --cover-grad-d: linear-gradient(135deg,#c9b2ec,#8839ef);
+  --cover-grad-blue: linear-gradient(135deg,#d8dcf5,#8ca5e0);
+  --cover-grad-neutral: linear-gradient(135deg,#ece7f4,#e2dcec);
+  --accent-green-soft: #e3f1e0; --accent-green-border: #b4d9ac;
+  --tone-standard: #acb0be; --tone-high: #df8e1d; --tone-lossless: #179299; --tone-master: #8839ef;
+  --edge-line: 0 0 0 1px rgba(76,79,105,.06);
+  --edge-contact: 0 1px 2px rgba(76,79,105,.08);
+  --edge-diffuse: 0 8px 20px -8px rgba(76,79,105,.2);
+  --edge-top-hl: inset 0 1px 0 rgba(255,255,255,.95);
+  --card-lift-grad: linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0) 42%);
+  --banner-tint-a: rgba(58,32,90,.90);    /* 紫罗兰：深紫叠加，白字可读 */
+  --banner-tint-b: rgba(136,57,239,.74);
+  --banner-cover-bright: .82;
+}
+
+/* ================= 主题：醇香咖（Material Design Brown + Gruvbox Light 暖棕） =================
+   来源：Material Design Brown 50 #EFEBE9 / 100 #D7CCC8 / 500 #795548（主色）/ 700 #5D4037 / 900 #3E2723；
+   Gruvbox Light 暖底 #fbf1c7 / 文字 #3c3836 / 次要 #bdae93。复古暖棕，低饱和护眼。 */
+[data-theme="coffee"] {
+  --red: #795548; --red-dark: #634235; --accent: #8d6e63; --accent-rgb: 121,85,72;
+  --bg: #f5efe6; --card: #fffdfa; --text: #3c3836; --text-sub: #9c8878; --text-soft: #6d5a4c;
+  --border: #e8dccd; --hover: #f0e7da; --shadow: 0 2px 16px rgba(62,39,35,.08);
+  --surface: #fffdfa;
+  --surface-grad: linear-gradient(160deg, #fffdfa 0%, #f5efe6 100%);
+  --surface-grad-warm: linear-gradient(160deg, #fffdfa, #f7ece0);
+  --accent-soft: #f2e7dc;
+  --accent-soft-grad: linear-gradient(160deg, #f7ede2, #efe0d0);
+  --accent-border: #d8bfaa;
+  --sidebar-grad: linear-gradient(180deg, #f7eee1 0%, #f5efe6 45%, #fbf7f0 100%);
+  --hero-grad: linear-gradient(120deg, #f6ebdc 0%, #efe0cc 45%, #f5efe6 100%);
+  --detail-grad: linear-gradient(120deg, #f7efe3 0%, #f1e7d8 55%, #f5efe6 100%);
+  --cover-grad-a: linear-gradient(135deg,#e5d3c2,#b89a83);
+  --cover-grad-b: linear-gradient(135deg,#e8dcc8,#c4a68c);
+  --cover-grad-c: linear-gradient(135deg,#d9c3ab,#a1887f);
+  --cover-grad-d: linear-gradient(135deg,#cbb19a,#795548);
+  --cover-grad-blue: linear-gradient(135deg,#d9dcd2,#8a9a8e);
+  --cover-grad-neutral: linear-gradient(135deg,#f0e7da,#e8dccd);
+  --accent-green-soft: #e5efe0; --accent-green-border: #c5d8b8;
+  --tone-standard: #bdae93; --tone-high: #b57614; --tone-lossless: #6d9c8f; --tone-master: #9c6fbd;
+  --edge-line: 0 0 0 1px rgba(62,39,35,.07);
+  --edge-contact: 0 1px 2px rgba(62,39,35,.09);
+  --edge-diffuse: 0 8px 20px -8px rgba(62,39,35,.22);
+  --edge-top-hl: inset 0 1px 0 rgba(255,255,255,.95);
+  --card-lift-grad: linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0) 42%);
+  --banner-tint-a: rgba(62,39,35,.90);    /* 醇香咖：深棕叠加，白字可读 */
+  --banner-tint-b: rgba(121,85,72,.76);
+  --banner-cover-bright: .82;
+}
+
+/* ================= 主题：极夜蓝（Nord Polar Night 深蓝灰 + Frost 冰蓝） =================
+   来源：Nord 官方调色板（nordtheme.com/docs/colors-and-palettes）——
+   Polar Night #2e3440/#3b4252/#434c5e/#4c566a（夜色背景与 UI 层次）、
+   Snow Storm #d8dee9/#e5e9f0（柔白前景，避免纯白在 OLED 上刺眼）、
+   Frost #88c0d0/#81a1c1/#5e81ac（冰蓝强调，降饱和不刺激）、
+   Aurora #a3be8c/#d08770/#b48ead（音质/音源语义色）。
+   设计依据：WCAG 深色模式「不用纯黑、主文本≥4.5:1、强调色降饱和、阴影改边框层次」
+   + Nord 官方定位「低对比冷色，适合夜间/暗光长时间使用」。与曜金黑（GitHub 炭黑+鎏金暖调）
+   在色相上冷暖区分，同为深色系但氛围不同。 */
+[data-theme="night"] {
+  --red: #88c0d0; --red-dark: #81a1c1; --accent: #8fbcbb; --accent-rgb: 136,192,208;
+  --on-accent: #2e3440;               /* 冰蓝底上用深蓝字，对比度≈6.4:1（AA 通过）而非白字 */
+  --bg: #222a35; --card: #2e3440; --text: #e5e9f0; --text-sub: #a9b4c6; --text-soft: #d8dee9;
+  --border: #4c566a; --hover: #434c5e; --shadow: 0 2px 16px rgba(0,0,0,.45);
+  --surface: #3b4252;
+  --surface-grad: linear-gradient(160deg, #3b4252 0%, #2e3440 100%);
+  --surface-grad-warm: linear-gradient(160deg, #3b4252, #434c5e);
+  --accent-soft: rgba(136,192,208,.15);
+  --accent-soft-grad: linear-gradient(160deg, rgba(136,192,208,.16), rgba(136,192,208,.06));
+  --accent-border: rgba(136,192,208,.4);
+  --sidebar-grad: linear-gradient(180deg, #2e3440 0%, #292f3b 45%, #222a35 100%);
+  --hero-grad: linear-gradient(120deg, #3b4252 0%, #334155 45%, #222a35 100%);
+  --detail-grad: linear-gradient(120deg, #3b4252 0%, #2e3440 55%, #222a35 100%);
+  --cover-grad-a: linear-gradient(135deg,#5e81ac,#8fbcbb);
+  --cover-grad-b: linear-gradient(135deg,#81a1c1,#88c0d0);
+  --cover-grad-c: linear-gradient(135deg,#4c566a,#81a1c1);
+  --cover-grad-d: linear-gradient(135deg,#2e3440,#5e81ac);
+  --cover-grad-blue: linear-gradient(135deg,#3b4252,#88c0d0);
+  --cover-grad-neutral: linear-gradient(135deg,#434c5e,#4c566a);
+  --accent-green-soft: rgba(163,190,140,.16); --accent-green-border: rgba(163,190,140,.35);
+  --tone-standard: #4c566a; --tone-high: #d08770; --tone-lossless: #88c0d0; --tone-master: #b48ead;
+  --edge-line: 0 0 0 1px rgba(216,222,233,.07);
+  --edge-contact: 0 1px 2px rgba(0,0,0,.45);
+  --edge-diffuse: 0 10px 24px -8px rgba(0,0,0,.65);
+  --edge-top-hl: inset 0 1px 0 rgba(216,222,233,.08);
+  --card-lift-grad: linear-gradient(180deg, rgba(216,222,233,.04), rgba(216,222,233,0) 42%);
+  --banner-tint-a: rgba(20,26,36,.92);    /* 极夜蓝：夜色深蓝灰叠加，白字可读 */
+  --banner-tint-b: rgba(69,100,138,.78);
+  --banner-cover-bright: .66;
+  --glass-bg: rgba(59,66,82,.55);
+  --glass-bg-strong: rgba(46,52,64,.74);
+  --glass-border: rgba(216,222,233,.10);
+  --glass-rim: inset 1px 1px 1px rgba(216,222,233,.16), inset -1px -1px 1px rgba(0,0,0,.45),
+    inset 0 -8px 14px -8px rgba(0,0,0,.6), inset 0 0 16px -6px rgba(216,222,233,.1);
+  --cover-glow-op: .46;
+  --aurora-op: .9;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select { font-family: inherit; font-size: inherit; }
+button { cursor: pointer; border: none; background: none; color: inherit; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+
+/* ---------------- 登录页样式已迁移至 AuthView.vue scoped 样式（午夜声浪设计） ---------------- */
+
+/* ---------------- 布局：侧栏 + 主区 ---------------- */
+.layout { display: flex; height: 100vh; overflow: hidden; }

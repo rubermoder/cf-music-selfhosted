@@ -1,0 +1,84 @@
+/* ============================================================================
+   Dawn —— 朝霞主题配色层（默认主题，2026-12-16）
+   ----------------------------------------------------------------------------
+   设计来源：docs/设计调研-朝霞主题与星环播放器.md
+     · 画布：暖米黄 / 粉 / 薰衣草紫 / 薄荷绿 多层径向光斑固定铺底
+     · 卡片：白玻璃大圆角 + 柔和紫调投影
+     · 主色：紫罗兰 #6c5ce7；激活态淡紫底 + 紫字，主按钮实心紫
+   ----------------------------------------------------------------------------
+   结构说明：
+     · 本文件只保留朝霞主题的配色令牌（[data-theme="dawn"]）；
+     · 全站统一骨架（玻璃侧栏 / 浮动玻璃播放条 / 玻璃卡 / 发现页头部与 6 tab /
+       方图卡片 / 白底圆形播放键）已抽到 dawn-ui.css 并对全部主题生效；
+     · 朝霞画布氛围渐变、三主卡签名渐变、紫调阴影在 dawn-ui.css 的 [data-theme="dawn"]
+       段内覆盖。
+   ========================================================================== */
+
+/* ---------------- 1. 设计令牌 ---------------- */
+[data-theme="dawn"] {
+  --red: #6c5ce7;
+  --red-dark: #5a4bd6;
+  --accent: #6c5ce7;
+  --accent-rgb: 108, 92, 231;
+  --on-accent: #ffffff;
+
+  --bg: #fbf2f4;
+  --card: #ffffff;
+  --surface: #ffffff;
+  --text: #261f3d;
+  --text-soft: #5b5273;
+  --text-sub: #9188a8;
+  --border: rgba(108, 92, 231, .13);
+  --hover: rgba(108, 92, 231, .07);
+  --shadow: 0 10px 34px -20px rgba(74, 44, 140, .38);
+
+  --surface-grad: linear-gradient(160deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .68));
+  --surface-grad-warm: linear-gradient(160deg, rgba(255, 255, 255, .92), rgba(255, 240, 234, .72));
+  --sidebar-grad: rgba(255, 255, 255, .58);
+  --hero-grad: linear-gradient(120deg, rgba(255, 255, 255, .76), rgba(255, 240, 246, .58) 46%, rgba(222, 212, 255, .62));
+  --detail-grad: linear-gradient(120deg, rgba(255, 255, 255, .76), rgba(244, 232, 255, .58) 55%, rgba(214, 246, 238, .58));
+
+  --accent-soft: rgba(108, 92, 231, .11);
+  --accent-soft-grad: linear-gradient(160deg, rgba(108, 92, 231, .14), rgba(108, 92, 231, .05));
+  --accent-border: rgba(108, 92, 231, .3);
+
+  --radius: 22px;
+  --control-radius: 14px;
+  --tag-radius: 8px;
+
+  --cover-grad-a: linear-gradient(135deg, #ffd9c0, #f3a6c8);
+  --cover-grad-b: linear-gradient(135deg, #e2c8ff, #b9a6ff);
+  --cover-grad-c: linear-gradient(135deg, #ffe0c2, #ffb38a);
+  --cover-grad-d: linear-gradient(135deg, #c9b6ff, #6c5ce7);
+  --cover-grad-blue: linear-gradient(135deg, #cde9ff, #9ab8f7);
+  --cover-grad-neutral: linear-gradient(135deg, #f6ecff, #e8dcf7);
+
+  --accent-green-soft: rgba(69, 199, 180, .12);
+  --accent-green-border: rgba(69, 199, 180, .32);
+  --tone-standard: #c5bcd8;
+  --tone-high: #f09a55;
+  --tone-lossless: #3bb8b0;
+  --tone-master: #8f6cf6;
+
+  --edge-line: 0 0 0 1px rgba(108, 92, 231, .1);
+  --edge-contact: 0 1px 2px rgba(72, 46, 140, .07);
+  --edge-diffuse: 0 18px 40px -20px rgba(82, 52, 150, .35);
+  --edge-top-hl: inset 0 1px 0 rgba(255, 255, 255, .92);
+  --card-lift-grad: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 42%);
+
+  --banner-tint-a: rgba(38, 24, 66, .9);
+  --banner-tint-b: rgba(74, 48, 124, .78);
+  --banner-cover-bright: .82;
+
+  --glass-bg: rgba(255, 255, 255, .78);
+  --glass-bg-strong: rgba(255, 255, 255, .9);
+  --glass-border: rgba(255, 255, 255, .78);
+  --glass-blur: 22px;
+  --glass-btn-blur: 12px;
+  --glass-btn-shadow: var(--edge-top-hl), 0 4px 14px -8px rgba(82, 52, 150, .28);
+  --glass-rim: inset 1px 1px 1px rgba(255, 255, 255, .95), inset -1px -1px 1px rgba(255, 255, 255, .45),
+    inset 0 -7px 12px -8px rgba(108, 92, 231, .14), inset 0 0 14px -5px rgba(255, 255, 255, .85);
+
+  --cover-glow-op: .42;
+  --aurora-op: 0;
+}

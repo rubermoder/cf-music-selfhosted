@@ -1,0 +1,24 @@
+services:
+  cf-music:
+    build: .
+    image: cf-music:local
+    container_name: cf-music
+    restart: unless-stopped
+    ports:
+      - "${CFM_PORT:-27149}:${CFM_PORT:-27149}"
+    environment:
+      NODE_ENV: production
+      CFM_HOST: 0.0.0.0
+      CFM_PORT: ${CFM_PORT:-27149}
+      CFM_ADMIN_USER: ${CFM_ADMIN_USER:-admin}
+      CFM_ADMIN_PASS: ${CFM_ADMIN_PASS:?请在 .env 中设置 CFM_ADMIN_PASS}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - ./data:/app/data
+      - ./music:/app/music
+      - ./logs:/app/logs
+      # 旧版音源目录：仅在启动时一次性迁移到 data/sources
+      - ./sources:/app/sources
+    # 如需通过本地 FUSE 挂载网盘，可取消以下注释：
+    # devices:
+    #   - /dev/fuse:/dev/fuse:rwm

@@ -1,0 +1,107 @@
+/* 统一下载进度浮层：单曲/专辑/歌单共用。绝对定位在侧栏用户卡上方区域，
+   不占 player-slot 的 flex 空间，播放/待机频谱与布局完全不受影响。
+   视觉：SVG 渐变弧（主题 --accent-rgb 派生）+ 底部流光进度线 + 完成对勾脉冲。 */
+
+.dl-float {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: calc(100% + 6px);           /* 锚在 sidebar-footer 上沿之上 = 用户卡上方区域 */
+  height: 88px;                        /* 固定高度，内部 flex 居中，杜绝布局跳动 */
+  z-index: 20;
+  pointer-events: auto;
+  overflow: hidden;
+  border-radius: 15px;
+  background: var(--glass-bg-strong, var(--glass-bg));
+  border: 1px solid var(--glass-border, var(--border));
+  box-shadow: var(--edge-top-hl), var(--edge-diffuse), 0 10px 28px rgba(var(--accent-rgb), .18);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+}
+
+.dl-float-body {
+  height: 100%;
+  display: flex;
+  align-items: center;                /* 固定高度 + flex 居中：环与文案始终垂直居中 */
+  gap: 10px;
+  padding: 8px 10px 12px;
+  box-sizing: border-box;
+}
+
+/* ---- SVG 环形进度 ---- */
+.dl-ring-wrap { position: relative; width: 56px; height: 56px; flex: 0 0 56px; }
+.dl-ring { width: 56px; height: 56px; display: block; transform: rotate(-90deg); }
+.dl-ring-track { fill: none; stroke: var(--border); stroke-width: 6; }
+.dl-ring-bar {
+  fill: none;
+  stroke: url(#cfm-dl-grad);
+  stroke-width: 6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgba(var(--accent-rgb), .55));
+  transition: stroke-dashoffset .6s cubic-bezier(.4, 0, .2, 1);
+}
+/* 不确定态：短弧匀速旋转，transform-origin 用 viewBox 中心 */
+.dl-ring-bar.dl-spin {
+  transform-origin: 36px 36px;
+  animation: dl-ring-spin 1.05s linear infinite;
+  transition: none;
+}
+@keyframes dl-ring-spin { to { transform: rotate(360deg); } }
+/* 完成态环一次性补满，颜色切到成功绿系（沿用 --accent，若主题 accent 非绿则用主色光晕） */
+.dl-done .dl-ring-bar { stroke: rgb(var(--accent-rgb)); filter: drop-shadow(0 0 5px rgba(var(--accent-rgb), .75)); }
+.dl-failed .dl-ring-bar { stroke: var(--red); filter: none; }
+
+/* 中心内容：百分比 / 对勾 / 脉冲 */
+.dl-ring-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.dl-pct { font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: -.4px; }
+.dl-mark { width: 26px; height: 26px; }
+.dl-mark-ok { color: rgb(var(--accent-rgb)); animation: dl-mark-pop .5s cubic-bezier(.2, 1.5, .5, 1) both; }
+.dl-mark-fail { color: var(--red); }
+@keyframes dl-mark-pop { 0% { transform: scale(.3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.dl-pulse {
+  width: 12px; height: 12px; border-radius: 50%;
+  background: rgb(var(--accent-rgb));
+  animation: dl-pulse 1.05s ease-in-out infinite;
+}
+@keyframes dl-pulse { 0%, 100% { transform: scale(.7); opacity: .55; } 50% { transform: scale(1); opacity: 1; } }
+
+/* ---- 文案区 ---- */
+.dl-info { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }
+.dl-title {
+  font-size: 13px; font-weight: 650; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dl-done .dl-title { color: rgb(var(--accent-rgb)); }
+.dl-failed .dl-title { color: var(--red); }
+.dl-sub {
+  font-size: 11px; color: var(--text-sub);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dl-count { font-size: 10px; color: var(--text-sub); opacity: .85; }
+.dl-close {
+  flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%;
+  border: none; background: transparent; color: var(--text-sub);
+  font-size: 17px; line-height: 1; cursor: pointer; align-self: flex-start;
+}
+.dl-close:hover { background: var(--hover); color: var(--text); }
+
+/* ---- 底部流光进度线：随 pct 推进，完成时满格 ---- */
+.dl-track { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--border); }
+.dl-track span {
+  display: block; height: 100%;
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), .45), rgb(var(--accent-rgb)));
+  box-shadow: 0 0 8px rgba(var(--accent-rgb), .7);
+  transition: width .6s cubic-bezier(.4, 0, .2, 1);
+}
+.dl-done .dl-track span { background: rgb(var(--accent-rgb)); }
+
+/* ---- 进出场：进场轻快上浮，离场「缓缓消失」（长时长 + 平移 + 缩放 + 淡出）---- */
+.dl-float-enter-active { transition: opacity .32s ease, transform .32s cubic-bezier(.2, .9, .3, 1.2); }
+.dl-float-leave-active { transition: opacity 1.15s ease, transform 1.15s cubic-bezier(.4, 0, .2, 1); }
+.dl-float-enter-from { opacity: 0; transform: translateY(14px) scale(.94); }
+.dl-float-leave-to { opacity: 0; transform: translateY(-8px) scale(.97); }
+
+@media (prefers-reduced-motion: reduce) {
+  .dl-ring-bar.dl-spin, .dl-pulse, .dl-mark-ok { animation: none; }
+  .dl-float-enter-active, .dl-float-leave-active { transition: opacity .2s linear; }
+}

@@ -1,0 +1,572 @@
+/* {desc} — 从 app.css 拆分，层叠顺序由 app.css 的 @import 顺序保证（勿调整引入顺序）。 */
+/* ---------------- 侧栏：玻璃态沉浸（主题色流光 + 黑胶沟纹 + 胶囊导航）----------------
+   设计依据：docs/设计调研-侧栏玻璃态沉浸改造.md。
+   背景三层（aurora）纯装饰、pointer-events:none、只动 transform/opacity（GPU 合成），
+   内容靠 position:relative 抬到流光之上；prefers-reduced-motion 下全部静止。 */
+.sidebar { width: var(--sidebar-w); flex-shrink: 0; z-index: 60; position: relative; overflow: visible;
+  background: var(--sidebar-grad);
+  border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 22px 14px 16px; }
+.sidebar > *:not(.sidebar-aurora) { position: relative; z-index: 1; }
+/* 移动端抽屉控制（仅窄屏生效，见响应式区）： scrim 遮罩 + 汉堡按钮 */
+.nav-scrim { display: none; }
+.mobile-nav-toggle { display: none; }
+
+/* ---- 背景特效层：主题色流光 + 黑胶沟纹 + 浮尘点阵 ---- */
+.sidebar-aurora { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: var(--aurora-op); }
+.aurora-blob { position: absolute; border-radius: 50%; filter: blur(38px); will-change: transform; }
+/* 三个光斑用主题主色派生，色相随主题自动变；只做缓慢位移 + 轻微缩放，不动画渐变参数 */
+.aurora-blob-1 { width: 220px; height: 220px; top: -70px; left: -90px;
+  background: radial-gradient(circle, rgba(var(--accent-rgb),.55), rgba(var(--accent-rgb),0) 70%);
+  animation: aurora-drift-1 18s ease-in-out infinite alternate; }
+.aurora-blob-2 { width: 200px; height: 260px; top: 34%; right: -120px;
+  background: radial-gradient(circle, rgba(var(--accent-rgb),.42), rgba(var(--accent-rgb),0) 72%);
+  animation: aurora-drift-2 22s ease-in-out infinite alternate; }
+.aurora-blob-3 { width: 260px; height: 200px; bottom: -80px; left: -80px;
+  background: radial-gradient(circle, rgba(var(--accent-rgb),.34), rgba(var(--accent-rgb),0) 70%);
+  animation: aurora-drift-3 26s ease-in-out infinite alternate; }
+@keyframes aurora-drift-1 { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(120px,90px,0) scale(1.18); } }
+@keyframes aurora-drift-2 { from { transform: translate3d(0,0,0) scale(1.1); } to { transform: translate3d(-90px,-120px,0) scale(.92); } }
+@keyframes aurora-drift-3 { from { transform: translate3d(0,0,0) scale(.95); } to { transform: translate3d(130px,-70px,0) scale(1.15); } }
+/* 黑胶沟纹：极淡同心圆线条，呼应品牌黑胶基因，静态零动画开销 */
+.aurora-grooves { position: absolute; top: 16%; left: -140px; width: 380px; height: 380px; border-radius: 50%;
+  background: repeating-radial-gradient(circle, rgba(var(--accent-rgb),.13) 0 1px, transparent 1px 17px);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 0%, transparent 68%); }
+/* 浮尘点阵：单个 box-shadow 合成层缓慢上浮，非逐点 DOM（CSS starfield 通行做法） */
+.aurora-dots { position: absolute; inset: 0; background-repeat: repeat;
+  background-image:
+    radial-gradient(circle, rgba(var(--accent-rgb),.5) 1px, transparent 1.4px),
+    radial-gradient(circle, rgba(var(--accent-rgb),.35) 1px, transparent 1.4px);
+  background-size: 92px 128px, 137px 96px;
+  background-position: 18px 24px, 61px 70px;
+  animation: aurora-dots-drift 24s linear infinite;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 20%, #000 80%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 20%, #000 80%, transparent); }
+@keyframes aurora-dots-drift { from { transform: translate3d(0,0,0); } to { transform: translate3d(0,-128px,0); } }
+/* 降低动效偏好：流光与浮尘全部静止，保留静态视觉层次 */
+@media (prefers-reduced-motion: reduce) {
+  .aurora-blob, .aurora-dots { animation: none !important; }
+}
+
+/* 品牌：CF 黑胶徽记（SVG 组件）+ 字标，水平居中（窄栏下左对齐会让右侧显空） */
+.brand { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 0 30px; }
+.brand-mark { width: 40px; height: 40px; flex-shrink: 0; display: block; }
+.brand-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.brand-text strong { font-size: 19px; font-weight: 750; letter-spacing: .4px; color: var(--text); line-height: 1.2; }
+.brand-text small { font-size: 12px; color: var(--text-sub); letter-spacing: .5px; }
+/* nav 只占自身高度，剩余空白交给下方 spacer（播放器停靠时留白，未停靠时撑开）。
+   无分组标签：仅 3 项同属「发现」语义，标签是冗余层级，直接移除让顶部更干净 */
+.sidebar nav { flex: 0 0 auto; }
+/* 导航胶囊：图标盒+文字作为一组水平居中；命中项玻璃浮层 + 主色指示点（绝对定位到右侧，不干扰居中）。
+   字号 16px / 未选中 500 字重，靠字号与字重建立分量（Vercel 三档字重 + Linear 510 签名字重），不再显得单薄 */
+.sidebar nav .nav-item { width: 100%; height: 52px; display: flex; align-items: center; justify-content: center; gap: 13px; padding: 0 10px;
+  border-radius: 12px; color: var(--text-soft); font-size: 16px; font-weight: 500; letter-spacing: .3px; position: relative;
+  transition: background .2s, color .2s, transform .15s; }
+.sidebar nav .nav-item + .nav-item { margin-top: 5px; }
+.nav-icon-box { width: 36px; height: 36px; flex: 0 0 36px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 10px; color: var(--text-sub); background: transparent; transition: background .2s, color .2s; }
+.nav-icon { width: 24px; height: 24px; flex-shrink: 0; display: block; }
+.nav-text { flex: 0 1 auto; min-width: 0; text-align: center; }
+.nav-active-dot { position: absolute; right: 13px; top: 50%; margin-top: -2.5px; width: 5px; height: 5px; border-radius: 50%; background: var(--red); opacity: 0; transform: scale(.4); transition: opacity .2s, transform .2s; }
+.sidebar nav .nav-item:hover { background: var(--hover); color: var(--text); }
+.sidebar nav .nav-item:hover .nav-icon-box { color: var(--red); }
+.sidebar nav .nav-item.active { color: var(--red); font-weight: 600;
+  background: var(--glass-bg); border: 1px solid var(--glass-border);
+  box-shadow: var(--edge-top-hl), var(--edge-diffuse);
+  -webkit-backdrop-filter: blur(var(--glass-blur)); backdrop-filter: blur(var(--glass-blur)); }
+.sidebar nav .nav-item.active .nav-icon-box { color: var(--red); background: var(--accent-soft); }
+.sidebar nav .nav-item.active .nav-active-dot { opacity: 1; transform: scale(1); }
+.sidebar nav .nav-item.active::before { content: ''; position: absolute; left: 0; top: 13px; bottom: 13px; width: 3px; border-radius: 0 3px 3px 0; background: var(--red); }
+/* 底部：用户卡独立成玻璃浮层，与命中导航、播放卡共用同一套浮层语言。
+   margin-top:auto 兜底贴底，与 flex:1 播放槽位配合，播放与否底部纹丝不动。 */
+.sidebar-footer { position: relative; flex: 0 0 auto; padding: 14px 4px 0; margin-top: auto; }
+/* 两行布局：上排身份、下排操作，消除单行 6 元素拥挤（源：shadcn Sidebar Account Card） */
+.user-chip { width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 10px;
+  border-radius: 15px; background: var(--glass-bg); border: 1px solid var(--glass-border);
+  box-shadow: var(--edge-top-hl), var(--edge-diffuse);
+  -webkit-backdrop-filter: blur(var(--glass-blur)); backdrop-filter: blur(var(--glass-blur)); }
+/* 身份行：头像钉在卡片左侧（贴左内边距），用户名 + 徽章在整张卡片上水平居中。
+   若把「头像+文字」当一个整体居中，文字会被头像挤到中线右侧（用户反馈）；
+   改为头像绝对定位到左边缘、文字用对称内边距（= 头像宽 + 间距）撑出居中轨道，
+   长用户名在轨道内省略，不会压到头像。 */
+.user-identity { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-width: 0; padding: 0 48px; }
+.user-identity > .user-avatar { position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
+.avatar { width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--cover-grad-d); color: var(--on-accent); font-weight: 600; font-size: 15px; box-shadow: 0 2px 8px rgba(var(--accent-rgb),.22);
+  position: relative; overflow: hidden; padding: 0; border: none; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .22s; }
+.user-avatar:not(.is-static):hover img { transform: scale(1.07); }
+.user-avatar:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.user-avatar.is-busy img { opacity: .45; }
+/* 右下角小相机角标：提示「头像可点击上传」 */
+.user-avatar-cam { position: absolute; right: -1px; bottom: -1px; width: 15px; height: 15px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--card); color: var(--text-sub); box-shadow: 0 1px 4px rgba(0,0,0,.28); pointer-events: none; }
+.user-avatar-cam svg { width: 9px; height: 9px; }
+.user-meta { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; flex: 0 1 auto; text-align: center; }
+.user-name { font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+/* 身份徽章：小胶囊，主色淡底，与全站 chip 语言呼应 */
+.user-tag { align-self: center; font-size: 10px; line-height: 1.4; padding: 1px 7px; border-radius: 999px;
+  color: var(--red); background: var(--accent-soft); font-weight: 500; }
+/* 账号区：身份按钮承担账户菜单，主题按钮单独留一行；退出与导航彻底分层 */
+.user-account-wrap { position: relative; }
+.user-actions { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.user-actions .chip-icon-btn { flex: 1; width: auto; height: 32px; }
+.chip-icon-btn { width: 30px; height: 30px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 8px; color: var(--text-sub); transition: background .15s, color .15s, transform .15s; }
+.chip-icon { width: 17px; height: 17px; flex-shrink: 0; }
+.chip-icon-btn:hover { background: var(--accent-soft); color: var(--red); transform: translateY(-1px); }
+.theme-chip-btn.active { background: var(--accent-soft); color: var(--red); }
+/* 身份按钮整体可点：hover/打开态浮起，右侧 caret 明示这是菜单而不是单纯展示 */
+.user-identity { width: 100%; position: relative; display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-width: 0; padding: 0 48px; border-radius: 10px; transition: background .15s; }
+.user-identity:hover, .user-identity.active { background: var(--hover); }
+.user-menu-caret { position: absolute; right: 2px; top: 50%; width: 14px; height: 14px; transform: translateY(-50%);
+  color: var(--text-sub); transition: transform .16s; }
+.user-identity.active .user-menu-caret { transform: translateY(-50%) rotate(180deg); }
+/* 账号菜单：带文字的账户操作，退出为红色危险项，避免与折叠图标同组误触 */
+.user-menu { position: absolute; left: -28px; right: -28px; bottom: calc(100% + 10px); z-index: 45;
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 8px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.16), 0 2px 8px rgba(0,0,0,.06);
+  transform-origin: bottom center; animation: theme-pop-in .16s cubic-bezier(.2,.8,.2,1) both; }
+.user-menu-head { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px 10px; border-bottom: 1px solid var(--border); }
+.user-menu-head strong { font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-menu-head span { font-size: 11px; color: var(--text-sub); }
+.user-menu-item { width: 100%; height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 10px;
+  border-radius: 9px; color: var(--text-soft); font-size: 13px; text-align: left; transition: background .14s, color .14s; }
+.user-menu-item svg { width: 17px; height: 17px; flex-shrink: 0; }
+.user-menu-item:hover, .user-menu-item.active { background: var(--accent-soft); color: var(--red); }
+.user-menu-item.danger:hover { background: color-mix(in srgb, var(--red) 12%, transparent); }
+.user-menu-sep { height: 1px; margin: 5px 4px; background: var(--border); }
+
+/* ---- 侧栏边缘 rail：折叠的补充点击区（shadcn SidebarRail）----
+   主入口是左下用户操作区的显式折叠按钮；rail 只作边缘快捷点击区，
+   Normal 态露一条细竖线、hover/focus 显玻璃胶囊与面板图标。窄屏抽屉隐藏。 */
+.sidebar-rail-toggle { position: absolute; top: 50%; right: -1px; z-index: 61; transform: translateY(-50%);
+  width: 10px; height: 64px; display: flex; align-items: center; justify-content: center;
+  color: var(--text-sub); border-radius: 13px; transition: background .16s, color .16s, border-color .16s; }
+.sidebar-rail-toggle::before { content: ''; width: 2px; height: 26px; border-radius: 2px;
+  background: var(--border); transition: opacity .16s, transform .16s; }
+.sidebar-rail-toggle svg { position: absolute; width: 17px; height: 17px; opacity: 0; transform: scale(.85);
+  transition: opacity .16s, transform .16s; }
+.sidebar-rail-toggle:hover, .sidebar-rail-toggle:focus-visible {
+  width: 30px; right: -11px; border-radius: 15px;
+  color: var(--red); background: var(--glass-bg-strong); border: 1px solid var(--glass-border);
+  box-shadow: var(--edge-top-hl), var(--edge-diffuse);
+  -webkit-backdrop-filter: blur(var(--glass-blur)); backdrop-filter: blur(var(--glass-blur)); }
+.sidebar-rail-toggle:hover::before, .sidebar-rail-toggle:focus-visible::before { opacity: 0; transform: scaleY(.4); }
+.sidebar-rail-toggle:hover svg, .sidebar-rail-toggle:focus-visible svg { opacity: 1; transform: scale(1); }
+.sidebar-rail-toggle:focus-visible { outline: 2px solid var(--accent-border); outline-offset: 2px; }
+
+/* ---- 主题调色板：从用户卡向上弹出的浮层 ---- */
+.theme-popover { position: absolute; left: 0; right: 0; bottom: calc(100% - 6px); z-index: 40;
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.16), 0 2px 8px rgba(0,0,0,.06);
+  transform-origin: bottom center; animation: theme-pop-in .16s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes theme-pop-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+.theme-popover::after { content: ''; position: absolute; left: 32px; bottom: -6px; width: 11px; height: 11px;
+  background: var(--card); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  transform: rotate(45deg); }
+.theme-popover-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 9px;
+  font-size: 12px; font-weight: 600; letter-spacing: .5px; color: var(--text-soft); }
+.theme-popover-close { width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 6px; font-size: 17px; line-height: 1; color: var(--text-sub); transition: background .15s, color .15s; }
+.theme-popover-close:hover { background: var(--hover); color: var(--red); }
+.theme-options { display: flex; flex-direction: column; gap: 4px; }
+/* 主题分组标签：浅色在前、深色在后，与选项拉开呼吸感；深色组上方加细分隔线 */
+.theme-group-label { font-size: 11px; font-weight: 700; letter-spacing: .4px; color: var(--text-sub);
+  padding: 6px 9px 3px; }
+.theme-group-label:not(:first-child) { margin-top: 5px; border-top: 1px solid var(--border); padding-top: 11px; }
+.theme-option { width: 100%; height: 42px; display: flex; align-items: center; gap: 10px; padding: 0 9px;
+  border-radius: 10px; border: 1px solid transparent; transition: background .15s, border-color .15s; text-align: left; }
+.theme-option:hover { background: var(--hover); }
+.theme-option.active { background: var(--accent-soft); border-color: var(--accent-border); }
+.theme-swatch { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 7px;
+  border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.theme-meta { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+.theme-meta strong { font-size: 12px; font-weight: 600; color: var(--text); }
+.theme-meta small { font-size: 10px; color: var(--text-sub); }
+.theme-check { width: 15px; height: 15px; flex: 0 0 15px; color: var(--red); }
+
+.main { flex: 1; overflow-y: auto; padding-bottom: 90px; }
+/* 播放器停靠侧栏后底部条消失，内容区不再需要 90px 底部留白 */
+.layout:has(.side-player) .main { padding-bottom: 24px; }
+
+/* ---- 播放槽位常驻：flex:1 吃掉导航与用户卡之间的全部剩余空间 ----
+   无论播放与否槽位高度恒定（由 flex 分配），底部用户卡纹丝不动，杜绝布局跳动。
+   内容过高时槽位内部滚动，不挤压导航/用户卡。 */
+.player-slot { flex: 1 1 0; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; overflow-y: auto; }
+/* 未播放态：无边框的主题主色频谱跳动，纯装饰。height 固定避免切换抖动。 */
+.player-idle { width: 100%; height: 72px; display: flex; align-items: flex-end; justify-content: center;
+  gap: 4px; padding: 0 12px; overflow: hidden; }
+.idle-bar { flex: 0 0 3px; width: 3px; height: 100%; border-radius: 3px;
+  transform-origin: bottom center; will-change: transform;
+  background: linear-gradient(to top, rgba(var(--accent-rgb), .28), rgb(var(--accent-rgb)));
+  animation: idle-eq var(--dur) ease-in-out var(--delay) infinite alternate; }
+@keyframes idle-eq { from { transform: scaleY(.12); } to { transform: scaleY(var(--peak, .7)); } }
+@media (prefers-reduced-motion: reduce) {
+  .idle-bar { animation: none; transform: scaleY(var(--peak, .6)); }
+}
+
+/* ---------------- 侧栏小播放器（底部条停靠形态）---------------- */
+/* 玻璃浮层卡片：半透明底 + 细描边 + 顶光 + 弥散影，与导航/用户卡同为一套浮层语言；
+   内容自适应高度，不撑满整段空白。封面氛围光铺在卡片底层，向外漫出。 */
+.side-player { position: relative; flex: 0 0 auto; width: 100%; margin: 2px 0 0; padding: 12px 12px 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  border-radius: 16px; background: var(--glass-bg-strong); border: 1px solid var(--glass-border);
+  box-shadow: var(--edge-top-hl), var(--edge-diffuse);
+  -webkit-backdrop-filter: blur(var(--glass-blur)); backdrop-filter: blur(var(--glass-blur));
+  overflow: hidden; }
+/* 封面氛围光：模糊放大的当前封面铺底，随主题 --cover-glow-op 调整强度；无封面回退主色 */
+.sp-ambient { position: absolute; inset: -30px; pointer-events: none; z-index: 0;
+  background-image: var(--cover, linear-gradient(135deg, rgb(var(--accent-rgb)), transparent));
+  background-size: cover; background-position: center;
+  filter: blur(30px) saturate(1.35); opacity: var(--cover-glow-op);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 78%);
+  mask-image: linear-gradient(180deg, #000 0%, transparent 78%); }
+.side-player > *:not(.sp-ambient) { position: relative; z-index: 1; }
+.sp-icon-btn { width: 26px; height: 26px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 7px; color: var(--text-sub); transition: background .12s, color .12s; }
+.sp-icon-btn:hover { background: var(--hover); color: var(--red); }
+.sp-icon-btn svg { width: 16px; height: 16px; }
+/* 「移回底部播放条」按钮：默认隐藏，鼠标移入播放器模块或键盘聚焦时才显现 */
+.side-player .sp-dock-bottom { position: absolute; top: 4px; right: 4px; z-index: 2;
+  opacity: 0; pointer-events: none; transition: opacity .18s; }
+.side-player:hover .sp-dock-bottom,
+.side-player .sp-dock-bottom:focus-visible { opacity: 1; pointer-events: auto; }
+/* 封面：大气方形 + flex 居中，hover 显示展开提示（放大以提升侧栏播放器视觉重心） */
+.sp-cover-btn { position: relative; width: 112px; height: 112px; flex-shrink: 0; border-radius: 15px; overflow: hidden;
+  background: repeating-radial-gradient(circle,#2a2a2a 0,#2a2a2a 2px,#3a3a3a 3px,#3a3a3a 4px); box-shadow: 0 10px 28px rgba(0,0,0,.18); }
+.sp-cover { width: 112px; height: 112px; border-radius: 15px; }
+.sp-expand-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.42); color: var(--on-accent); opacity: 0; transition: opacity .15s; }
+.sp-expand-hint svg { width: 30px; height: 30px; }
+.sp-cover-btn:hover .sp-expand-hint { opacity: 1; }
+/* 歌曲信息：整块定宽，歌名/歌手省略号（字号提一档匹配大封面） */
+.sp-meta { width: 100%; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.sp-title { max-width: 100%; font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-sub { display: flex; align-items: center; gap: 6px; max-width: 100%; }
+.sp-artist { font-size: 12px; color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-quality { flex-shrink: 0; font-size: 10px; color: var(--accent); background: var(--accent-green-soft); border: 1px solid var(--accent-green-border);
+  border-radius: var(--tag-radius); padding: 1px 5px; }
+/* 进度：定高 18px + flex 居中，进度条复用 .progress */
+.sp-progress { width: 100%; height: 18px; flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
+.sp-time { font-size: 10px; color: var(--text-sub); min-width: 30px; font-variant-numeric: tabular-nums; }
+/* 播放控制：两翼贴边 + 中栏绝对居中（左「喜欢」/ 中「上一首·播放·下一首」/ 右「队列·下载」）。
+   中栏之所以用绝对定位而不是 grid 的 1fr/1fr：两翼按钮数不等（左 1 右 2）时，
+   grid 会按内容最小宽度撑列，中栏整体偏移；绝对居中与两翼宽度无关，
+   因此在 248px 常规侧栏与 176px 窄侧栏下都严格居中。
+   来源：用户反馈侧栏播放模块三键不居中、按钮过多过挤。 */
+.sp-controls { position: relative; width: 100%; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; min-height: 38px; }
+.sp-ctrl-l, .sp-ctrl-r { display: flex; align-items: center; gap: 2px; }
+.side-player .sp-ctrl-main { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: flex; align-items: center; gap: 10px; }
+/* 中栏三键：比基础 .ctrl 略收一档，给两翼让出宽度；播放键明显大于两侧以承担视觉核心 */
+.side-player .sp-ctrl-main .ctrl { width: 28px; height: 28px; }
+.side-player .sp-ctrl-main .ctrl.play { width: 36px; height: 36px; }
+.side-player .sp-ctrl-main .ctrl.play svg { width: 17px; height: 17px; }
+/* 两翼辅助键：再小一档、颜色更淡，只做「顺手可及」，不与核心播放争视觉 */
+.side-player .sp-controls .ctrl.sp-wing { width: 26px; height: 26px; color: var(--text-sub); }
+.side-player .sp-controls .ctrl.sp-wing svg { width: 15px; height: 15px; }
+/* 下载键挂在歌曲信息行「歌手 · 音质」之后：与 12px 文字同高，低调不抢眼，
+   同时也把控制行让给核心三键，使左右各一键形成严格 1-3-1 对称 */
+.side-player .sp-sub .dl-bar .dl-btn { width: 22px; height: 22px; color: var(--text-sub); }
+.side-player .sp-sub .dl-bar .dl-btn svg { width: 14px; height: 14px; }
+.side-player .sp-like.liked { color: var(--red); }
+/* KTV 双行歌词：与上方控制区用细分隔线分层，标签独立成小标题 */
+.sp-lyric-label { align-self: flex-start; font-size: 10px; font-weight: 600; letter-spacing: 1px; color: var(--text-sub);
+  margin-top: 2px; padding-top: 8px; width: 100%; text-align: left;
+  border-top: 1px solid var(--border); }
+/* 歌词区固定高度：容纳「当前行最多 2 行 + 预告 1 行」，歌词再长也只在框内裁切，卡片高度恒定不突变。
+   不用 line-clamp：KTV 是逐字 span，多内联元素截断位置异常且会破坏逐字点亮；靠固定 height + overflow 兜底。
+   来源：docs/设计调研-歌词区固定高度与窄屏按钮退化.md */
+.sp-ktv-wrap { width: 100%; flex: 0 0 auto; height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; overflow: hidden; }
+.sp-ktv-line { width: 100%; text-align: center; cursor: pointer; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; word-break: break-word; padding: 0 4px; }
+.sp-ktv-cur { font-size: 19px; font-weight: 700; color: var(--text-sub); min-height: 27px; }
+.sp-ktv-cur .ktv-ch { color: var(--text-sub); transition: color .12s linear; }
+.sp-ktv-cur .ktv-ch.lit { color: var(--red); }
+/* 长句自适应：字数多时收小字号，自动换行后仍尽量压在 2 行内，保护侧栏留白 */
+.sp-ktv-cur.sz-sm { font-size: 17px; line-height: 1.35; }
+.sp-ktv-cur.sz-xs { font-size: 15px; line-height: 1.3; }
+.sp-ktv-next { font-size: 13px; color: var(--text-sub); min-height: 19px; }
+.sp-ktv-next.sz-sm { font-size: 12px; line-height: 1.35; }
+.sp-ktv-next.sz-xs { font-size: 11px; line-height: 1.3; }
+.sp-ktv-next:hover, .sp-ktv-cur:hover { color: var(--text-soft); }
+.sp-ktv-cur .ktv-placeholder { color: var(--text-sub); }
+.sp-ktv-empty { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: var(--text-sub); }
+/* 画幅随视口自适应：宽屏展示更多内容，窄屏由 clamp 收窄留白 */
+.page { width: 100%; margin: 0 auto; padding: 24px clamp(20px, 2.5vw, 56px); }
+
+/* ---------------- 搜索栏（结果页，与首页 Hero 同款 44px 三件套） ---------------- */
+.search-bar { position: relative; z-index: 5; display: flex; gap: 10px; align-items: center; margin-bottom: 26px; }
+.search-bar:focus-within .search-input-wrap,
+.search-bar:focus-within .search-btn { border-color: var(--red); }
+.search-back { flex-shrink: 0; font-size: 13px; color: var(--text-sub); padding: 8px 6px; border-radius: var(--control-radius); }
+.search-back:hover { color: var(--red); background: var(--hover); }
+.search-input-wrap { flex: 1; min-width: 0; height: var(--hero-ctrl-h); display: flex; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: var(--control-radius); padding: 0 16px; transition: border-color .15s, box-shadow .15s; }
+.search-input-wrap:focus-within { border-color: var(--red); box-shadow: 0 3px 14px rgba(var(--accent-rgb),.1); }
+.search-icon { color: var(--text-sub); font-size: 20px; margin-right: 10px; line-height: 1; }
+.search-input { flex: 1; min-width: 0; height: 100%; border: none; outline: none; background: transparent; font-size: 14px; color: var(--text); }
+.search-input::placeholder { color: var(--text-sub); }
+.search-btn { height: var(--hero-ctrl-h); padding: 0 28px; display: inline-flex; align-items: center; justify-content: center; background: var(--red); color: var(--on-accent); border: 1px solid var(--red); border-radius: var(--control-radius); font-weight: 600; flex-shrink: 0; box-shadow: 0 4px 12px rgba(var(--accent-rgb),.18); }
+.search-btn:hover { background: var(--red-dark); }
+
+
+/* 搜索标题 + Tab（现代 pill 分段控件，去下划线导航站感） */
+.search-heading { margin-bottom: 22px; }
+.search-heading-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.search-heading h1 { font-size: 26px; font-weight: 800; letter-spacing: .2px; }
+.search-heading .keyword { color: var(--red); }
+.search-result-tip { font-size: 12px; color: var(--text-sub); }
+.tabs { display: inline-flex; gap: 4px; padding: 4px; background: var(--hover);
+  border-radius: 999px; box-shadow: inset 0 1px 3px rgba(0,0,0,.04); }
+.tabs button { padding: 9px 22px; color: var(--text-soft); font-size: 13px; font-weight: 600;
+  border-radius: 999px; transition: color .16s, background .16s, box-shadow .16s; }
+.tabs button:hover { color: var(--red); }
+.tabs button.active { color: var(--red); background: var(--card); box-shadow: var(--edge-line), var(--edge-contact); }
+
+/* 艺人 spotlight：主题色光晕 + 大头像 + 引导文案，替代旧的大白卡空壳 */
+.artist-spotlight { position: relative; isolation: isolate; overflow: hidden; border-radius: 16px;
+  margin-bottom: 18px; padding: 20px 24px 22px;
+  background: var(--surface-grad-warm); box-shadow: var(--edge-line), var(--edge-contact), var(--edge-diffuse); }
+.spotlight-aura { position: absolute; z-index: 0; right: -40px; top: -120px; width: 340px; height: 340px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--accent-rgb),.16) 0%, rgba(var(--accent-rgb),.05) 45%, transparent 70%); pointer-events: none; }
+.spotlight-eyebrow { position: relative; z-index: 1; margin-bottom: 14px; }
+.spotlight-btn { position: relative; z-index: 1; display: flex; align-items: center; gap: 18px; width: 100%; text-align: left; }
+.spotlight-avatar.artist-avatar.large { width: 78px; height: 78px; flex-basis: 78px; font-size: 30px;
+  box-shadow: 0 8px 20px rgba(var(--accent-rgb),.22), 0 0 0 3px var(--card); }
+.spotlight-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+.spotlight-info strong { font-size: 20px; font-weight: 700; color: var(--text); }
+.spotlight-info > span { font-size: 13px; color: var(--text-sub); }
+.spotlight-arrow { font-size: 28px; color: var(--text-sub); transition: transform .16s, color .16s; }
+.spotlight-btn:hover .spotlight-arrow { color: var(--red); transform: translateX(4px); }
+
+/* ---------------- 分区卡片 ---------------- */
+.card { background: var(--card); border-radius: 16px; padding: 20px 24px; margin-bottom: 18px;
+  box-shadow: var(--edge-line), var(--edge-contact), var(--edge-diffuse), var(--edge-top-hl); }
+.card-title { font-size: 17px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 9px; }
+.card-title::before { content: ''; width: 3px; height: 15px; border-radius: 2px; background: var(--red); flex-shrink: 0; }
+.card-count { font-size: 12px; color: var(--text-sub); font-weight: 400; }
+
+/* 歌手头像基础（spotlight / 搜索歌手 Tab / 曲库归档共用） */
+.artist-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--cover-grad-d); color: var(--on-accent); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 600; flex-shrink: 0; overflow: hidden; }
+.artist-avatar.large { width: 64px; height: 64px; font-size: 26px; }
+.artist-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.artist-name { font-size: 15px; font-weight: 600; }
+.artist-sub { font-size: 12px; color: var(--text-sub); }
+
+/* ---------------- 分列表格（汽水核心排版） ---------------- */
+.song-table { width: 100%; }
+.table-head, .table-row { display: grid; grid-template-columns: 52px minmax(200px,2fr) minmax(100px,1fr) minmax(120px,1.2fr) 70px 90px; align-items: center; gap: 8px; }
+.table-head { padding: 8px 12px; color: var(--text-sub); font-size: 12px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.table-row { padding: 8px 12px; border-radius: 8px; transition: background .12s; }
+.table-row:hover { background: var(--hover); }
+.col-index { display: flex; align-items: center; gap: 8px; color: var(--text-sub); font-size: 13px; }
+.row-num { min-width: 20px; }
+.like-btn { color: var(--text-sub); font-size: 18px; line-height: 1; opacity: 0; transition: opacity .12s; }
+/* 移动端专属喜欢按钮：桌面隐藏，仅窄屏在操作区显示（见 responsive.css） */
+.like-btn-touch { display: none; }
+.table-row:hover .like-btn:not(.like-btn-touch), .like-btn.liked { opacity: 1; }
+.like-btn.liked { color: var(--red); }
+.col-song { min-width: 0; }
+.song-name-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.song-name { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.version-tag { flex-shrink: 0; font-size: 11px; font-weight: 400; color: #b8795a; background: #fbf1ea; border-radius: 4px; padding: 1px 6px; }
+.version-tag.v-live { color: #3b82f6; background: #ebf2ff; }
+.version-tag.v-remix { color: #8b5cf6; background: #f3edff; }
+.version-tag.v-instrumental { color: #10b981; background: #e9f9f2; }
+.version-tag.v-cover { color: #f59e0b; background: #fff5e6; }
+.version-tag.v-compilation { color: #64748b; background: #f1f5f9; }
+.source-line { display: flex; align-items: center; gap: 6px; margin-top: 3px; flex-wrap: wrap; }
+.source-tag { font-size: 11px; color: var(--accent); background: var(--accent-green-soft); border-radius: 4px; padding: 1px 6px; }
+/* 本地音源标签体系：来源小方块 + 格式角标即代表 local（不再单列 local 主标签），全部固定高度 + flex 居中 */
+/* 下载来源平台角标：品牌色实底白字（参考歌单封面角标），明暗主题一致 */
+.plat-mark { display: inline-flex; align-items: center; justify-content: center; height: 15px; min-width: 15px;
+  padding: 0 3px; border-radius: 3px; font-size: 10px; font-weight: 800; line-height: 1; color: #fff; }
+.plat-mark.pm-wy { background: #e60026; }        /* 网易云 */
+.plat-mark.pm-tx { background: #22c05a; }        /* QQ音乐 */
+.plat-mark.pm-kg { background: #ff9601; }        /* 酷狗 */
+.plat-mark.pm-kw { background: #2b7fff; }        /* 酷我 */
+.plat-mark.pm-mg { background: #f5b301; color: #3a2a00; } /* 咪咕 */
+.plat-mark.pm-bili { background: #fb7299; }      /* 哔哩哔哩 */
+.plat-mark.pm-qs { background: #7c5cff; }        /* 汽水 */
+/* 挂载角标：NAS 设备图标（青色），多目录也只显一个 */
+.mount-mark { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 15px;
+  border-radius: 3px; color: #0891b2; background: #e0f7fb; border: 1px solid #67e8f9; overflow: hidden; }
+.mount-mark svg { width: 11px; height: 11px; display: block; }
+/* 格式角标：按音质分级配色，首个（最优）描边加粗高亮 */
+.format-tags { display: inline-flex; align-items: center; gap: 3px; height: 16px; }
+.format-tag { display: inline-flex; align-items: center; justify-content: center; height: 15px; padding: 0 4px;
+  border-radius: 3px; font-size: 10px; font-weight: 700; line-height: 1; color: #fff; background: #64748b; }
+.format-tag.is-best { box-shadow: 0 0 0 1.5px currentColor; }
+.format-tag.fmt-flac { background: #16a34a; }
+.format-tag.fmt-flac24 { background: linear-gradient(135deg, #d4af37, #8b5cf6); }
+.format-tag.fmt-ape { background: #7c3aed; }
+.format-tag.fmt-wav { background: #0891b2; }
+.format-tag.fmt-mp3 { background: #94a3b8; color: #1e293b; }
+.format-tag.fmt-m4a { background: #475569; }
+.source-wrap, .download-wrap { position: relative; }
+.source-count { font-size: 11px; color: var(--text-sub); }
+.source-count:hover { color: var(--red); }
+.col-artist, .col-album { display: flex; align-items: center; gap: 4px; min-width: 0; height: 20px; color: var(--text-soft); font-size: 13px; }
+.meta-link, .meta-plain { min-width: 0; height: 20px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.meta-link { color: var(--text-soft); }
+.meta-link:hover { color: var(--red); text-decoration: underline; }
+.meta-sep { flex: none; color: var(--text-sub); }
+/* 歌手列超量折叠（+N）：合唱曲目几十位歌手时用轻量按钮 + 浮层替代一排被压扁的斜杠 */
+.artist-more-wrap { position: relative; flex: none; display: inline-flex; align-items: center; }
+.artist-more { font-size: 11px; line-height: 18px; height: 18px; padding: 0 6px; border-radius: 9px; white-space: nowrap; color: var(--text-sub); background: var(--hover); }
+.artist-more:hover, .artist-more[aria-expanded="true"] { color: var(--red); background: var(--accent-soft); }
+.artist-popover { left: 0; right: auto; min-width: 200px; max-width: min(280px, 78vw); max-height: 320px; overflow-y: auto; overscroll-behavior: contain; }
+.artist-popover-item { font-size: 12px; padding: 6px 10px; }
+.col-duration { color: var(--text-sub); font-size: 13px; text-align: right; }
+.col-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.row-play, .row-more { color: var(--text-sub); padding: 4px 8px; border-radius: 6px; }
+.row-play:hover, .row-more:hover { background: var(--hover); color: var(--red); }
+/* B站多P合集「选集」入口：位于音源行，轻量文字按钮，不占操作列 */
+.bili-parts-wrap { position: relative; }
+.bili-parts-toggle { font-size: 11px; color: #fb7299; white-space: nowrap; }
+.bili-parts-toggle:hover { color: #e85a85; }
+.bili-parts-popover { min-width: 260px; max-width: 340px; }
+.bp-item { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+.bp-item .pi-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bp-item .pi-sub { flex-shrink: 0; min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; }
+.bp-empty { padding: 14px 10px; text-align: center; color: var(--text-sub); font-size: 12px; }
+.show-all { width: 100%; padding: 10px; color: var(--text-sub); font-size: 13px; text-align: left; }
+.show-all:hover { color: var(--red); }
+.chev { margin-left: 4px; }
+
+/* 浮层（音源 / 音质） */
+.popover { position: absolute; top: 100%; right: 0; margin-top: 6px; background: var(--card); border: 1px solid var(--border); border-radius: var(--control-radius); box-shadow: 0 8px 28px rgba(0,0,0,.12); min-width: 200px; z-index: 50; padding: 6px; }
+.source-popover { left: 0; right: auto; }
+.popover-head { font-size: 12px; color: var(--text-sub); padding: 6px 10px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.popover-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 10px; border-radius: 6px; text-align: left; }
+.popover-item:hover { background: var(--hover); }
+.popover-item.selected { background: var(--accent-soft); }
+.pi-name { font-size: 13px; font-weight: 500; }
+.popover-item.selected .pi-name { color: var(--red); }
+.pi-sub { font-size: 11px; color: var(--text-sub); }
+.quality-item { flex-direction: row; justify-content: space-between; align-items: center; }
+
+/* 专辑 / 歌手分区 */
+.album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(168px,100%),1fr)); gap: 22px; }
+.album-item { min-width: 0; }
+.album-item-btn { display: block; width: 100%; text-align: left; background: transparent; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit; border-radius: 8px; transition: opacity .15s; }
+.album-item-btn:hover { opacity: .75; }
+.album-cover { margin-bottom: 8px; }
+/* 专辑卡片文字：满宽封面下贴齐左缘显紧绷，文字右移 4px 与「我的歌单」卡片语言一致 */
+.album-name, .album-artist { padding-left: 4px; }
+.cover-art { aspect-ratio: 1; width: 100%; border-radius: 8px; overflow: hidden; background: var(--cover-grad-neutral); }
+.cover-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 40px; color: var(--text-sub); }
+/* 封面临近视口前的静默占位：不显示 ♫，避免长列表滚动时满屏音符闪烁 */
+.cover-placeholder--idle { font-size: 0; }
+/* 专辑名两行 clamp：给长标题一次换行空间，绝大多数可完整显示；title 属性兜底悬浮看全名 */
+.album-name { font-size: 13px; font-weight: 500; line-height: 1.35; min-height: calc(13px * 1.35 * 2);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.album-artist { font-size: 11px; color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.artist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(120px,100%),1fr)); gap: 16px; }
+.artist-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; border-radius: var(--control-radius); }
+.artist-tile:hover { background: var(--hover); }
+
+/* 歌单搜索结果：封面 + 名称 + 来源平台 + 歌曲数 + 播放/收藏量 + 创建者 */
+.playlist-search-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px,100%),1fr)); gap: 8px 18px; }
+.playlist-search-grid.compact { grid-template-columns: repeat(auto-fill, minmax(min(260px,100%),1fr)); }
+.playlist-search-item { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: var(--control-radius);
+  text-align: left; min-width: 0; background: transparent; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.playlist-search-item:hover { background: var(--hover); }
+.playlist-search-cover { width: 64px; height: 64px; flex: 0 0 64px; }
+.playlist-search-cover .cover-art, .playlist-search-cover img { width: 64px; height: 64px; border-radius: 8px; }
+.playlist-search-info { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1; }
+.playlist-search-title { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.playlist-search-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-sub); flex-wrap: wrap; }
+.platform-badge { display: inline-block; padding: 1px 6px; border-radius: 8px; background: var(--accent-soft); color: var(--red); font-size: 10px; }
+.playlist-search-creator { font-size: 11px; color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------------- 曲库 / 我的音乐 ---------------- */
+.page-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.page-header h2 { font-size: 22px; font-weight: 600; }
+.badge { font-size: 12px; color: var(--text-sub); background: var(--hover); padding: 4px 10px; border-radius: 12px; }
+.section-title { font-size: 16px; font-weight: 600; margin: 24px 0 12px; }
+
+/* ---------------- 侧栏可折叠 rail（shadcn Sidebar collapsible="icon" 模式）----------------
+   html.sidebar-collapsed 类由 App.vue watch store.sidebarCollapsed 驱动；宽度用 --sidebar-w 一处改，
+   主区/播放条/toast 全部跟着让位。仅宽屏（>900px）生效，窄屏仍是 modal 抽屉（见 responsive.css）。 */
+@media (min-width: 901px) {
+  html.sidebar-collapsed { --sidebar-w: 74px; }
+  /* 宽度过渡：侧栏本体 + 播放条 + toast 左偏移同步平滑（无逐帧动画） */
+  .sidebar, .player-bar { transition: width .26s cubic-bezier(.2,.8,.2,1), left .26s cubic-bezier(.2,.8,.2,1), background .18s, box-shadow .18s; }
+  .sidebar-collapsed .sidebar { padding: 18px 8px 14px; }
+  .sidebar-collapsed .brand { padding: 0 0 18px; flex-direction: column; gap: 12px; }
+  .sidebar-collapsed .brand-mark { width: 36px; height: 36px; }
+  /* 收起态只留图标：字标 / 导航文字 / 指示点 / 频谱槽位 / 用户信息全部隐藏 */
+  .sidebar-collapsed .brand-text, .sidebar-collapsed .nav-text, .sidebar-collapsed .nav-active-dot,
+  .sidebar-collapsed .player-slot, .sidebar-collapsed .user-meta, .sidebar-collapsed .user-tag { display: none; }
+  .sidebar-collapsed nav .nav-item { height: 48px; padding: 0; gap: 0; }
+  .sidebar-collapsed nav .nav-item + .nav-item { margin-top: 8px; }
+  .sidebar-collapsed .nav-icon-box { width: 40px; height: 40px; flex-basis: 40px; }
+  .sidebar-collapsed nav .nav-item.active::before { top: 8px; bottom: 8px; }
+  /* 底部用户卡收成紧凑单列：头像在上、主题操作在下；账号菜单改 fixed 锚到 rail 右侧 */
+  .sidebar-collapsed .sidebar-footer { padding: 10px 2px 0; }
+  .sidebar-collapsed .user-chip { padding: 10px 4px; gap: 8px; align-items: center; }
+  .sidebar-collapsed .user-identity { padding: 0; justify-content: center; }
+  .sidebar-collapsed .user-identity > .user-avatar { position: static; transform: none; }
+  .sidebar-collapsed .user-menu-caret { display: none; }
+  .sidebar-collapsed .user-actions { flex-direction: column; gap: 4px; padding-top: 8px; width: 100%; }
+  .sidebar-collapsed .user-actions .chip-icon-btn { width: 34px; height: 30px; flex: 0 0 auto; }
+  .sidebar-collapsed .user-menu { position: fixed; left: calc(var(--sidebar-w) + 10px); right: auto;
+    bottom: 18px; width: 236px; }
+  /* rail 态主题调色板：侧栏 overflow 会裁切浮层，改 fixed 锚在 rail 右侧、贴底部 */
+  .sidebar-collapsed .theme-popover { position: fixed; left: calc(var(--sidebar-w) + 10px); right: auto;
+    bottom: 18px; width: 272px; }
+  .sidebar-collapsed .theme-popover::after { left: -6px; top: auto; bottom: 18px;
+    border-left: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    border-right: 0; border-top: 0; }
+  /* rail 态下载进度环收窄，避免超出 74px 侧栏 */
+  .sidebar-collapsed .dl-float { width: 64px; left: 50%; transform: translateX(-50%); }
+  .sidebar-collapsed .dl-float-body { flex-direction: column; gap: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .player-bar { transition: none !important; }
+}
+
+/* ---------------- 智能悬浮导航 FAB（回到顶部 / 返回上一页） ----------------
+   来源：Pace Lexicon Back to top（阈值淡入 / 右下角 / 纯 opacity / 短页不显示 / aria-label）
+   + Material Design FAB（主次层级、滚动收起、主题化）。右下角定位避开左侧栏，播放条在场时上移让位。 */
+/* 近距感应（用户反馈）：鼠标没靠近时按钮提高透明度（opacity .5）退到背景，
+   鼠标移入按钮周围（padding 撑出 10px 隐形感应圈）再降低透明度到 1 完全显现。
+   位置补偿：right/bottom 各减 10px + padding 10px，按钮视觉位置仍停在 26px，且多出 10px hover 缓冲区。
+   玻璃态：两键都用 --glass-bg + 镜面 rim；回顶保留主题色玻璃以维持主次层级。
+   来源：docs/设计调研-悬浮导航玻璃态与近距感应.md */
+.nav-fab-group { position: fixed; right: 16px; bottom: 16px; z-index: 90;
+  display: flex; flex-direction: column; gap: 12px; align-items: center; padding: 10px; }
+.nav-fab-group.has-player { bottom: 94px; }  /* 播放条 84px + 10px padding + 20px 呼吸间距 */
+.nav-fab { width: 46px; height: 46px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  opacity: .5;
+  -webkit-backdrop-filter: blur(var(--glass-btn-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-btn-blur)) saturate(160%);
+  transition: transform .18s cubic-bezier(.2,.8,.25,1), box-shadow .18s, background .18s, border-color .18s, opacity .2s ease; }
+.nav-fab svg { width: 22px; height: 22px; }
+/* 近距显现：悬停整个感应圈（含 padding）即恢复不透明 */
+.nav-fab-group:hover .nav-fab { opacity: 1; }
+/* 键盘可达：聚焦时同样显现 */
+.nav-fab:focus-visible { opacity: 1; }
+/* 次按钮「返回」：中性玻璃 + 细描边，次级视觉重量（Material secondary FAB） */
+.nav-fab-back { color: var(--text-soft); background: var(--glass-bg); border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-rim), var(--edge-diffuse); }
+.nav-fab-back:hover { color: var(--red); border-color: var(--accent-border); transform: translateY(-2px); }
+/* 主按钮「回顶」：主题色玻璃（半透明 + 模糊 + 镜面 rim），图标在彩色底上用 --on-accent 保证对比 */
+.nav-fab-top { color: var(--on-accent); background: color-mix(in srgb, var(--red) 88%, transparent);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-rim), 0 6px 18px -4px rgba(var(--accent-rgb),.5); }
+.nav-fab-top:hover { background: var(--red-dark); border-color: var(--red); transform: translateY(-2px); }
+.nav-fab:active { transform: scale(.94); }
+/* 智能显隐：整组 opacity 淡入淡出（无 bounce，遵循无障碍 vestibular 建议），
+   隐藏时 pointer-events:none + visibility:hidden 移出交互 */
+.fab-enter-active, .fab-leave-active { transition: opacity .22s ease, transform .22s ease; }
+.fab-enter-from, .fab-leave-to { opacity: 0; transform: translateY(10px); }
+@media (prefers-reduced-motion: reduce) {
+  .nav-fab-group, .nav-fab, .fab-enter-active, .fab-leave-active { transition: none; }
+}

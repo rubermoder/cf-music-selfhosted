@@ -1,0 +1,12 @@
+node_modules
+logs/*
+data/*
+music/*
+npm-debug.log
+.git
+.DS_Store
+
+# 构建产物不需要的文档与截图（docs/ 约 78MB，避免拖慢 docker build 上下文上传）
+docs/
+*.md
+docker-compose.yml
