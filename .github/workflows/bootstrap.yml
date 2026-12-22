@@ -26,9 +26,10 @@ jobs:
           tar -xJf /tmp/payload.bin -C /tmp/cfm-extract
           cp -a /tmp/cfm-extract/. ./
           rm -f .github/workflows/bootstrap.yml
+          echo "extracted files: $(find /tmp/cfm-extract -type f | wc -l)"
       - name: Commit and push with diagnostics
         run: |
-          set -x
+          set +e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B main
@@ -41,12 +42,10 @@ jobs:
             git commit -m "feat: initial CF Music v1.11.0 release" 2>&1
             echo "=== push ==="
             git push origin main 2>&1
-            echo "=== done ==="
-          } > /tmp/bootstrap.log 2>&1 || true
+            echo "PUSH_EXIT=$?"
+          } > /tmp/bootstrap.log 2>&1
           cat /tmp/bootstrap.log
-          if ! grep -q '=== done ===' /tmp/bootstrap.log; then
-            CONTENT=$(base64 -w0 /tmp/bootstrap.log)
-            gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/bootstrap-error.txt" \
-              -f message="chore: bootstrap diagnostic" -f content="$CONTENT" -f branch="main" || true
-            exit 1
-          fi
+          CONTENT=$(base64 -w0 /tmp/bootstrap.log)
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/bootstrap-log.txt" \
+            -f message="chore: bootstrap log" -f content="$CONTENT" -f branch="main" || true
+          if ! grep -q 'PUSH_EXIT=0' /tmp/bootstrap.log; then exit 1; fi
