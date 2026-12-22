@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 敏感文件不得入库（data / music / sources / logs / public）
+        run: |
+          bad=$(git ls-files | grep -E '^(data|music|sources|logs|public)/' | grep -v '\.gitkeep$' || true)
+          if [ -n "$bad" ]; then
+            echo "以下文件不应被 Git 跟踪："
+            echo "$bad"
+            exit 1
+          fi
+
+      - name: 类型检查（vue-tsc）
+        run: npm run typecheck
+
+      - name: 前端构建
+        run: npm run build
+
+      - name: 聚合测试（离线必过，跳过需外网的 test:avatar）
+        run: CFM_TEST_OFFLINE=1 npm test
