@@ -7,45 +7,31 @@ on:
 
 permissions:
   contents: write
+  workflows: write
 
 jobs:
   bootstrap:
     runs-on: ubuntu-latest
     if: github.actor != 'github-actions[bot]'
-    env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - name: Download verified payload
         run: |
           curl -fsSL --retry 3 --max-time 120 "https://cfm-transfer.app.workbuddy.host/payload.bin?sharecode=FX6HDV77FG" -o /tmp/payload.bin
-          echo "9d52d4b4779302f3c486c79d485f380412f32c1c5ddbafaf717e1c61c9cc9759  /tmp/payload.bin" | sha256sum -c -
+          echo "48d0034c505dc65528219144ed1c0d9c0fbd6dc4cc3b0851a14f07c4e7d1865b  /tmp/payload.bin" | sha256sum -c -
       - name: Extract project
         run: |
           mkdir -p /tmp/cfm-extract
           tar -xJf /tmp/payload.bin -C /tmp/cfm-extract
           cp -a /tmp/cfm-extract/. ./
-          rm -f .github/workflows/bootstrap.yml
+          rm -f .github/workflows/bootstrap.yml bootstrap-log.txt
           echo "extracted files: $(find /tmp/cfm-extract -type f | wc -l)"
-      - name: Commit and push with diagnostics
+      - name: Commit and push
         run: |
-          set +e
+          set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B main
-          {
-            echo "=== status ==="
-            git status --short | head -40
-            echo "=== add ==="
-            git add -A
-            echo "=== commit ==="
-            git commit -m "feat: initial CF Music v1.11.0 release" 2>&1
-            echo "=== push ==="
-            git push origin main 2>&1
-            echo "PUSH_EXIT=$?"
-          } > /tmp/bootstrap.log 2>&1
-          cat /tmp/bootstrap.log
-          CONTENT=$(base64 -w0 /tmp/bootstrap.log)
-          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/bootstrap-log.txt" \
-            -f message="chore: bootstrap log" -f content="$CONTENT" -f branch="main" || true
-          if ! grep -q 'PUSH_EXIT=0' /tmp/bootstrap.log; then exit 1; fi
+          git add -A
+          git commit -m "feat: initial CF Music v1.11.0 release"
+          git push origin main
