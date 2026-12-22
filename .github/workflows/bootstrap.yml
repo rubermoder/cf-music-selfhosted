@@ -26,8 +26,11 @@ jobs:
           rm -f .github/workflows/bootstrap.yml
       - name: Commit and push
         run: |
+          set -euxo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B main
+          git status --short | head -30
           git add -A
-          git commit -m "feat: initial CF Music v1.11.0 release" || true
-          git push origin HEAD:main
+          git commit -m "feat: initial CF Music v1.11.0 release"
+          git push origin main
