@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  workflows: write
 
 jobs:
   bootstrap:
@@ -23,8 +22,8 @@ jobs:
         run: |
           mkdir -p /tmp/cfm-extract
           tar -xJf /tmp/payload.bin -C /tmp/cfm-extract
+          rm -rf /tmp/cfm-extract/.github
           cp -a /tmp/cfm-extract/. ./
-          rm -f .github/workflows/bootstrap.yml bootstrap-log.txt
           echo "extracted files: $(find /tmp/cfm-extract -type f | wc -l)"
       - name: Commit and push
         run: |
