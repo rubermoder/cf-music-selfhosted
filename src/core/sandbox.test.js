@@ -11,8 +11,8 @@ migrateLegacySources();
 const sources = loadAllSources();
 
 if (sources.length === 0) {
-  console.log('未找到音源，请把 .js 音源放进 sources/ 目录');
-  process.exit(1);
+  console.log('未找到音源（干净部署属正常，请把 .js 音源放进 data/sources/ 目录），跳过沙箱加载校验');
+  process.exit(0);
 }
 
 for (const s of sources) {
